@@ -8,3 +8,9 @@ dependencies {
     implementation("com.badlogicgames.gdx:gdx-freetype-platform:1.14.2:natives-desktop")
     implementation("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-desktop")
 }
+
+tasks.register<JavaExec>("runSample") {
+    group = "application"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.gdxstudio.sample.SampleMain")
+}
