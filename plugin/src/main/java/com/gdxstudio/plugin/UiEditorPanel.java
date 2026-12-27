@@ -57,6 +57,9 @@ public final class UiEditorPanel extends JPanel {
         toolbar.add(new JButton(new AbstractAction("Guardar (Ctrl+S)") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { save(); }
         }));
+        toolbar.add(new JButton(new AbstractAction("Exportar a Java") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { exportToJava(); }
+        }));
         toolbar.addSeparator();
         toolbar.add(new JButton(new AbstractAction("Deshacer") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { undo(); }
@@ -185,6 +188,33 @@ public final class UiEditorPanel extends JPanel {
 
     public void setEditor(UiEditor editor) {
         this.editor = editor;
+    }
+
+    private void exportToJava() {
+        try {
+            Path root = Path.of(file.getPath()).getParent();
+            while (root != null && !java.nio.file.Files.exists(root.resolve("settings.gradle")))
+                root = root.getParent();
+            if (root == null) {
+                console.log("Exportar: no se encontró la raíz del proyecto (settings.gradle)");
+                return;
+            }
+            String packageName = "com.gdxstudio.generated";
+            ProjectConfig config = ProjectConfig.load(root);
+            if (config != null && config.gamePackage != null) packageName = config.gamePackage;
+            String baseName = Path.of(file.getName()).getFileName().toString().replaceFirst("\\.ui\\.json$", "");
+            Path target = root.resolve("src/main/java").resolve(packageName.replace('.', '/'))
+                    .resolve(capitalize(baseName) + "Ui.java");
+            java.nio.file.Files.createDirectories(target.getParent());
+            com.gdxstudio.export.CodeExporter.exportToFile(state.document(), packageName, target);
+            console.log("Clase generada: " + target);
+        } catch (Exception ex) {
+            console.log("Exportar: " + ex.getMessage());
+        }
+    }
+
+    private static String capitalize(String value) {
+        return value.isEmpty() ? value : Character.toUpperCase(value.charAt(0)) + value.substring(1);
     }
 
     private void undo() {

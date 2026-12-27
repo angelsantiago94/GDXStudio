@@ -6,6 +6,20 @@
     <description>Editor visual de Scene2D.UI para libGDX: vista previa en proceso
         aparte, jerarquía, inspector y recarga en caliente.</description>
     <depends>com.intellij.modules.platform</depends>
+    <actions>
+        <action id="com.gdxstudio.plugin.NewProject"
+                class="com.gdxstudio.plugin.NewProjectAction"
+                text="Nuevo proyecto GdxStudio…"
+                description="Genera un proyecto Gradle (core, gdxstudio, lwjgl3, android) listo para ejecutar">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="com.gdxstudio.plugin.CreateDesktopRunConfig"
+                class="com.gdxstudio.plugin.CreateDesktopRunConfigAction"
+                text="Crear configuración de ejecución (escritorio)"
+                description="Crea una configuración de ejecución Java para el lanzador lwjgl3">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
     <extensions defaultExtensionNs="com.intellij">
         <fileEditorProvider implementation="com.gdxstudio.plugin.UiEditorProvider"/>
     </extensions>

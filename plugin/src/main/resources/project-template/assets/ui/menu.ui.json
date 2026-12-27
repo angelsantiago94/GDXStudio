@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "viewport": { "type": "fit", "width": 1280, "height": 720 },
+  "root": {
+    "type": "Table", "id": "root",
+    "props": { "fillParent": true },
+    "rows": [
+      [ { "type": "Label", "id": "title", "props": { "text": "{{name}}" } } ],
+      [ { "type": "TextButton", "id": "play", "props": { "text": "Jugar" } } ]
+    ]
+  }
+}

@@ -17,6 +17,7 @@ public final class ProjectConfig {
     private static final String[] CANDIDATES = {"android/assets", "core/assets", "lwjgl3/assets", "assets"};
 
     public String assetsDir;
+    public String gamePackage;
 
     public static ProjectConfig load(Path projectRoot) {
         Path file = projectRoot.resolve(FILE_NAME);
@@ -25,6 +26,7 @@ public final class ProjectConfig {
             JsonValue root = new JsonReader().parse(Files.readString(file));
             ProjectConfig config = new ProjectConfig();
             config.assetsDir = root.getString("assetsDir", null);
+            config.gamePackage = root.getString("gamePackage", null);
             return config;
         } catch (Exception e) {
             return null;

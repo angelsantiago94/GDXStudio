@@ -1,0 +1,23 @@
+// Generado por GdxStudio. AGP 9.5.3, Gradle 9.9.4, Java 25 (patrón Personatro).
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:9.5.3"
+    }
+}
+
+allprojects {
+    repositories {
+        mavenCentral()
+        google()
+    }
+}
+
+configure(subprojects - project(':android')) {
+    apply plugin: 'java-library'
+    java.sourceCompatibility = 25
+    java.targetCompatibility = 25
+}

@@ -1,0 +1,6 @@
+rootProject.name = '{{name}}'
+
+include 'core'
+include 'gdxstudio'
+include 'lwjgl3'
+include 'android'

@@ -14,7 +14,8 @@ for host in repo1.maven.org repo.maven.apache.org plugins.gradle.org \
             d2cico3c979uwg.cloudfront.net d2s4y8xcwt8bet.cloudfront.net \
             plugins-cdn.jetbrains.com artifacts-caching-proxy.aws.intellij.net \
             plugins.jetbrains.com packages.jetbrains.team www.jetbrains.com \
-            github.com release-assets.githubusercontent.com; do
+            github.com release-assets.githubusercontent.com \
+            dl.google.com maven.google.com; do
   ip=$(dig +short @1.1.1.1 "$host" A | grep -E '^[0-9]+\.' | head -1 || true)
   [ -n "$ip" ] && printf '%s %s\n' "$ip" "$host" >> "$OUT"
 done
