@@ -9,7 +9,7 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
 
 | Fase | Entrega | Criterio de aceptación | Estado |
 |---|---|---|---|
-| 0 · Prueba técnica | Plugin con panel que muestra un Stage del proceso `renderer` | En Fedora 45, un botón responde al clic con zoom y escalado | ⏳ Pendiente (eliminatoria) |
+| 0 · Prueba técnica | Plugin con panel que muestra un Stage del proceso `renderer` | En Fedora 45, un botón responde al clic con zoom y escalado | ✅ Compilado + smoke test en Xvfb; falta validación en Fedora |
 | 1 · Runtime | Formato, registro, cargador y `sample` | Guardar y volver a cargar produce el mismo archivo | ⏳ |
 | 2 · Editor mínimo | Jerarquía, inspector, lienzo, guardar | Se crea un menú principal sin escribir JSON | ⏳ |
 | 3 · Edición cómoda | Arrastrar y soltar, deshacer, resoluciones | Cada comando tiene pruebas | ⏳ |

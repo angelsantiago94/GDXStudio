@@ -9,8 +9,8 @@ depurador ni Git.
 - Decisiones y entorno: [`DECISIONS.md`](DECISIONS.md)
 - Versiones fijadas: [`gradle/libs.versions.toml`](gradle/libs.versions.toml)
 
-Estado: planificación. La fase 0 (prueba técnica del canal `renderer`↔IDE,
-eliminatoria) aún no ha empezado.
+Estado: fase 0 (prueba técnica) compilada y con smoke test bajo Xvfb;
+pendiente de validación en Fedora 45 (clic con zoom y escalado fraccional).
 
 ## Desarrollo
 

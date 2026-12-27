@@ -44,7 +44,15 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   artefacto/plugin es `GdxStudio`. Revisar si se quiere renombrar la carpeta.
 - **D-04 · Documento de diseño copiado** a `docs/DESIGN.md` como fuente de
   verdad versionada; el adjunto original queda fuera del repo.
-- **D-05 · Sin scaffold de módulos todavía**: la fase 0 (prueba técnica,
-  eliminatoria) se ejecuta tras aprobación del plan; crear `runtime/plugin/
-  renderer/export/sample` sin validar primero el canal renderer↔IDE sería
-  construir sobre una hipótesis.
+- **D-06 · Fase 0 implementada (2026-12-27)**: `renderer` (LWJGL3, ventana
+  oculta) envía fotogramas RGB por socket local y recibe MOUSE/DRAG/RESIZE/
+  ZOOM/SHUTDOWN; el panel del plugin los muestra y reenvía la entrada. Fat jar
+  `renderer-*-all.jar` empaquetado en `plugin/lib/`. Verificado: `./gradlew
+  build :plugin:buildPlugin` en verde y smoke test bajo Xvfb (frames
+  1280×720, clic+zoom aceptados, apagado limpio). No verificado: clic sobre el
+  botón a nivel de píxel, Wayland y escalado fraccional (Fedora).
+- **D-07 · Workaround DNS para Gradle**: `JAVA_TOOL_OPTIONS=-Djdk.net.hosts.file=$HOME/.gdxstudio-hosts`
+  (aplica a cliente y daemon; `org.gradle.jvmargs` filtra el `-D`). El
+  `dependencies { intellijPlatform { intellijIdea(...) } }` de 2.20.1 es una
+  extensión del `DependencyHandler`, no del bloque `intellijPlatform {}`.
+  `SimpleToolWindowPanel` vive en `com.intellij.openapi.ui` en 2026.3.

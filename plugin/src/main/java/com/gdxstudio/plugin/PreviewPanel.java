@@ -1,0 +1,176 @@
+package com.gdxstudio.plugin;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Fase 0: panel que lanza el proceso {@code renderer}, muestra sus fotogramas
+ * y le reenvía clics, arrastres, redimensionado y zoom por socket.
+ */
+public class PreviewPanel extends JPanel {
+    private final JLabel status = new JLabel("Renderer: parado");
+    private final JPanel canvas = new JPanel() {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (image == null) {
+                g.drawString("Arrancando renderer…", 16, 24);
+                return;
+            }
+            double scale = Math.min((double) getWidth() / image.getWidth(),
+                    (double) getHeight() / image.getHeight());
+            int w = Math.max(1, (int) (image.getWidth() * scale));
+            int h = Math.max(1, (int) (image.getHeight() * scale));
+            g.drawImage(image, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
+        }
+    };
+    private volatile BufferedImage image;
+    private PrintWriter out;
+    private Process process;
+    private double zoom = 1.0;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    public PreviewPanel() {
+        setLayout(new BorderLayout());
+        JToolBar bar = new JToolBar();
+        bar.add(status);
+        bar.addSeparator();
+        bar.add(new JButton(new AbstractAction("Zoom +") {
+            @Override public void actionPerformed(ActionEvent e) { setZoom(zoom * 1.25, 4.0); }
+        }));
+        bar.add(new JButton(new AbstractAction("Zoom −") {
+            @Override public void actionPerformed(ActionEvent e) { setZoom(zoom / 1.25, 0.25); }
+        }));
+        bar.add(new JButton(new AbstractAction("Zoom 100%") {
+            @Override public void actionPerformed(ActionEvent e) { setZoom(1.0, 1.0); }
+        }));
+        add(bar, BorderLayout.NORTH);
+        canvas.setBackground(Color.BLACK);
+        canvas.addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent e) { sendMouse(e, true); }
+            @Override public void mouseReleased(MouseEvent e) { sendMouse(e, false); }
+        });
+        canvas.addMouseMotionListener(new MouseMotionAdapter() {
+            @Override public void mouseDragged(MouseEvent e) {
+                send("DRAG " + e.getX() + " " + e.getY() + " " + canvas.getWidth() + " " + canvas.getHeight());
+            }
+        });
+        canvas.addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) {
+                send("RESIZE " + canvas.getWidth() + " " + canvas.getHeight());
+            }
+        });
+        add(canvas, BorderLayout.CENTER);
+        executor.execute(this::startRenderer);
+    }
+
+    private void setZoom(double value, double limit) {
+        zoom = value > limit ? limit : Math.max(0.25, Math.min(4.0, value));
+        if (value > 4.0) zoom = 4.0;
+        send("ZOOM " + zoom);
+    }
+
+    private void sendMouse(MouseEvent e, boolean pressed) {
+        send("MOUSE " + e.getX() + " " + e.getY() + " " + e.getButton() + " "
+                + (pressed ? 1 : 0) + " " + canvas.getWidth() + " " + canvas.getHeight());
+    }
+
+    private synchronized void send(String command) {
+        if (out != null) {
+            out.println(command);
+            out.flush();
+        }
+    }
+
+    private void startRenderer() {
+        try {
+            Path jarDir = Path.of(getClass().getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
+            Path rendererJar = null;
+            try (var stream = Files.list(jarDir)) {
+                rendererJar = stream.filter(p -> p.getFileName().toString().matches("renderer-.*-all\\.jar"))
+                        .findFirst().orElse(null);
+            }
+            if (rendererJar == null) {
+                status.setText("Renderer: no se encuentra renderer-*-all.jar junto al plugin");
+                return;
+            }
+            String font = findFont();
+            if (font == null) {
+                status.setText("Renderer: no se encuentra una fuente .ttf del sistema");
+                return;
+            }
+            Path portFile = Files.createTempFile("gdxstudio-port", ".txt");
+            Path logFile = Path.of(System.getProperty("java.io.tmpdir"), "gdxstudio-renderer.log");
+            String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+            process = new ProcessBuilder(java, "-cp", rendererJar.toString(),
+                    "com.gdxstudio.renderer.RendererMain",
+                    "--port-file", portFile.toString(), "--font", font)
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.to(logFile.toFile()))
+                    .start();
+            int port = -1;
+            for (int i = 0; i < 60 && port < 0; i++) {
+                Thread.sleep(250);
+                String content = Files.exists(portFile) ? Files.readString(portFile).trim() : "";
+                if (!content.isEmpty()) port = Integer.parseInt(content);
+            }
+            if (port < 0) {
+                status.setText("Renderer: no respondió (ver " + logFile + ")");
+                return;
+            }
+            Socket socket = new Socket("127.0.0.1", port);
+            out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())));
+            status.setText("Renderer: en marcha (puerto " + port + ")");
+            new Thread(() -> readFrames(socket), "preview-frames").start();
+            send("RESIZE " + Math.max(canvas.getWidth(), 640) + " " + Math.max(canvas.getHeight(), 360));
+        } catch (Exception e) {
+            status.setText("Renderer: error — " + e.getMessage());
+        }
+    }
+
+    private void readFrames(Socket socket) {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()))) {
+            while (!socket.isClosed()) {
+                int w = in.readInt(), h = in.readInt();
+                byte[] rgb = new byte[w * h * 3];
+                in.readFully(rgb);
+                BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        int i = (y * w + x) * 3;
+                        img.setRGB(x, y, 0xFF000000 | ((rgb[i] & 0xFF) << 16) | ((rgb[i + 1] & 0xFF) << 8) | (rgb[i + 2] & 0xFF));
+                    }
+                }
+                BufferedImage ready = img;
+                SwingUtilities.invokeLater(() -> { image = ready; canvas.repaint(); });
+            }
+        } catch (IOException ignored) {
+            // Socket cerrado: el panel deja de recibir fotogramas.
+        }
+    }
+
+    private String findFont() {
+        for (String candidate : new String[]{
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/TTF/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"}) {
+            if (Files.exists(Path.of(candidate))) return candidate;
+        }
+        return null;
+    }
+
+    @Override
+    public void removeNotify() {
+        send("SHUTDOWN");
+        if (process != null) process.destroy();
+        executor.shutdownNow();
+        super.removeNotify();
+    }
+}

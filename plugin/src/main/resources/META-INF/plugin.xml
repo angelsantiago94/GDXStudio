@@ -1,0 +1,14 @@
+<idea-plugin>
+    <id>com.gdxstudio.plugin</id>
+    <name>GdxStudio</name>
+    <version>0.1.0</version>
+    <vendor>GdxStudio</vendor>
+    <description>Editor visual de Scene2D.UI para libGDX: vista previa en proceso
+        aparte, jerarquía, inspector y recarga en caliente.</description>
+    <depends>com.intellij.modules.platform</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="GdxStudio Preview" anchor="bottom"
+                    factoryClass="com.gdxstudio.plugin.PreviewToolWindowFactory"
+                    canClose="true"/>
+    </extensions>
+</idea-plugin>
