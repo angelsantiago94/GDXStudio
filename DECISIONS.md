@@ -11,7 +11,15 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   exportar `JAVA_HOME` antes de `./gradlew`).
 - Git 2.53.0. Android SDK en `~/Android/Sdk` (platform-tools, build-tools,
   cmdline-tools, plataformas). `ANDROID_HOME` no exportado por defecto.
-- Sin red saliente (DNS no resuelve): `web_search` y Maven no responden.
+- Red saliente OK, pero el DNS del sistema está roto por Tailscale: el
+  MagicDNS (100.100.100.100) devuelve `SERVFAIL` para nombres públicos y
+  `/etc/resolv.conf` lo pone primero. Verificado 2026-12-27: `dig @1.1.1.1`
+  y `dig @127.0.0.1` (systemd-resolved, con 1.1.1.1 en enp2s0) sí resuelven.
+  Fix global (requiere sudo del usuario): `sudo tailscale set --accept-dns=false`.
+  Workaround sin sudo, verificado: `scripts/resolve-hosts.sh` genera un
+  hosts-file vía `dig @1.1.1.1` para `-Djdk.net.hosts.file` de Gradle, y
+  `curl --resolve host:443:<ip>` para peticiones sueltas. `web_search` no se
+  arregla con esto (resuelve desde su propio backend).
   Las pruebas gráficas aún no tienen Xvfb instalado; no validan Wayland/GPU.
 - Gradle 9.9.2 y libGDX 1.14.2 ya están en la caché local de Gradle.
 
