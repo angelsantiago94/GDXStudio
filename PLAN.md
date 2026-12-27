@@ -74,6 +74,10 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
 - Fase 5: asistente de proyecto nuevo (referencia gdx-liftoff: `core`,
   `lwjgl3`, `android`), run/debug de escritorio, panel de assets y
   `TexturePacker`. RF-20…RF-22, RF-26, RF-29, RF-30.
+  ✅ Cerrada (commit e741383): plantillas Gradle 9.9.4 + AGP 9.5.3 +
+  Java 25 verificadas de principio a fin (APK + `:lwjgl3:run` bajo
+  Xvfb); exportar a Java, run config XML, vista previa de assets y
+  TexturePacker con tests (37 en verde).
 - Fase 6: completado/navegación de `id`, renombrado, plantillas, Android
   (instalar/depurar, APK/AAB firmado), exportación a Java generada, ZIP
   instalable + script de comprobación de dependencias. RF-23…RF-25, RF-27,
