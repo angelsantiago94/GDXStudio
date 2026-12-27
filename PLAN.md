@@ -1,0 +1,72 @@
+# Plan de ejecución — GdxStudio
+
+Fuente de verdad: `docs/DESIGN.md`. Reglas: una fase no empieza sin la
+aceptación de la anterior; `./gradlew build` antes de cada commit; al cerrar
+cada fase, resumen + cómo probarlo + limitaciones, y se espera aprobación.
+El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
+
+## Estado
+
+| Fase | Entrega | Criterio de aceptación | Estado |
+|---|---|---|---|
+| 0 · Prueba técnica | Plugin con panel que muestra un Stage del proceso `renderer` | En Fedora 45, un botón responde al clic con zoom y escalado | ⏳ Pendiente (eliminatoria) |
+| 1 · Runtime | Formato, registro, cargador y `sample` | Guardar y volver a cargar produce el mismo archivo | ⏳ |
+| 2 · Editor mínimo | Jerarquía, inspector, lienzo, guardar | Se crea un menú principal sin escribir JSON | ⏳ |
+| 3 · Edición cómoda | Arrastrar y soltar, deshacer, resoluciones | Cada comando tiene pruebas | ⏳ |
+| 4 · Tiempo real | Recarga de recursos y en el juego | Guardar actualiza el juego abierto | ⏳ |
+| 5 · Flujo completo | Asistente, ejecución, depuración, assets | De proyecto nuevo a juego depurándose sin salir del IDE | ⏳ |
+| 6 · Cierre | Integración con código, Android, exportación, empaquetado | APK en dispositivo y plugin en IDEA limpio | ⏳ |
+
+## Prerrequisitos (antes de la fase 0)
+
+1. Con red: fijar en `gradle/libs.versions.toml` el IntelliJ Platform Gradle
+   Plugin 2.x y el build exacto de IDEA 2026.3; anotarlo en `DECISIONS.md` (D-02).
+2. Instalar Xvfb + Mesa (`xvfb`, `libgl1-mesa-dri`) y exportar
+   `JAVA_HOME=~/.hermes/tools/jdk25` y `ANDROID_HOME=~/Android/Sdk`.
+3. Scaffold: `settings.gradle.kts` + 4 módulos Gradle (`runtime`, `plugin`,
+   `renderer`, `export`) + `sample`; `runtime` compilado con `--release 8`.
+
+## Fase 0 — Prueba técnica (eliminatoria)
+
+- Mínimo viable: `renderer` (LWJGL3, ventana oculta) dibuja un Stage con un
+  botón; fotogramas al panel del plugin por memoria compartida; entrada y
+  comandos por socket local; clic responde, zoom y escalado fraccional.
+- Si no alcanza fluidez suficiente: **parar** y proponer alternativa (p. ej.
+  render en el EDT con LWJGL embebido) antes de seguir. No construir fases
+  superiores sobre un canal no validado.
+- Entrega: ZIP del plugin + checklist Fedora (Wayland/XWayland, escalado).
+
+## Fases 1–2 — Runtime y editor mínimo
+
+- Fase 1: modelo árbol de nodos independiente de Scene2D, registro único de
+  widgets (propiedades/defaults/hijos permitidos/fábrica), serialización
+  `.ui.json` estable y versionada, `UiLoader`/`UiScreen`/`find`/`onReload`
+  (§7), `sample`. Tests: round-trip idéntico, archivos dañados, `id` duplicados,
+  recursos ausentes.
+- Fase 2: tool windows Paleta/Jerarquía/Inspector/Recursos/Consola, lienzo
+  con selección, guardar atómico. RF-01…RF-08, RF-09, RF-17 (recuperación 60 s).
+
+## Fases 3–4 — Edición y tiempo real
+
+- Fase 3: drag & drop (paleta y jerarquía), comandos en el deshacer de IDEA
+  (≥200 pasos), copiar/cortar/pegar/duplicar regenerando `id`, resoluciones y
+  viewports, modo prueba. Tests por comando. RF-10…RF-16.
+- Fase 4: recarga de Skin/atlas/fuentes/imágenes en disco; hot-reload en el
+  juego (solo escritorio, desactivado por defecto, `<500 ms`, conserva última
+  versión válida). RF-11…RF-13, RF-18, RF-19.
+
+## Fases 5–6 — Flujo completo y cierre
+
+- Fase 5: asistente de proyecto nuevo (referencia gdx-liftoff: `core`,
+  `lwjgl3`, `android`), run/debug de escritorio, panel de assets y
+  `TexturePacker`. RF-20…RF-22, RF-26, RF-29, RF-30.
+- Fase 6: completado/navegación de `id`, renombrado, plantillas, Android
+  (instalar/depurar, APK/AAB firmado), exportación a Java generada, ZIP
+  instalable + script de comprobación de dependencias. RF-23…RF-25, RF-27,
+  RF-28.
+
+## Definición de terminado (por fase)
+
+Criterios cumplidos · `./gradlew build` sin errores · tests en verde ·
+README actualizado · `DECISIONS.md` anotado · ZIP del plugin + checklist
+Fedora entregado para validación en Fedora 45 / dispositivo Android.

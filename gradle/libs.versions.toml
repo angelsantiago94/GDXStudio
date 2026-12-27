@@ -1,0 +1,17 @@
+[versions]
+# Verificado 2026-12-27 contra caché local de Gradle (sin red en este entorno):
+gdx = "1.14.2"          # com.badlogicgames.gdx:* presente en ~/.gradle/caches
+gradle = "9.9.2"        # wrapper presente en ~/.gradle/wrapper/dists
+java = "25"             # Temurin 25.0.5.1 verificado con `java -version`
+# PENDIENTE de verificar en línea antes de la fase 0 (no inventar):
+#   intellij-platform = "2.x"   (IntelliJ Platform Gradle Plugin; no está en caché)
+#   idea = "2026.3"             (build exacto 26x.xxx por confirmar en línea)
+
+[libraries]
+gdx = { group = "com.badlogicgames.gdx", name = "gdx", version.ref = "gdx" }
+gdx-backend-lwjgl3 = { group = "com.badlogicgames.gdx", name = "gdx-backend-lwjgl3", version.ref = "gdx" }
+gdx-platform = { group = "com.badlogicgames.gdx", name = "gdx-platform", version.ref = "gdx", classifier = "natives-desktop" }
+
+[plugins]
+# PENDIENTE: fijar versión 2.x verificada en línea (ver DECISIONS.md D-02).
+# intellij-platform = { id = "org.jetbrains.intellij.platform", version.ref = "intellij-platform" }
