@@ -6,16 +6,19 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
- * Fase 0: panel que lanza el proceso {@code renderer}, muestra sus fotogramas
- * y le reenvía clics, arrastres, redimensionado y zoom por socket.
+ * Lienzo del editor: lanza el proceso {@code renderer}, muestra sus
+ * fotogramas y reenvía entrada/zoom/resize. Recibe eventos SELECT/ERROR
+ * del renderer mediante {@code onEvent}.
  */
-public class PreviewPanel extends JPanel {
+public class RendererClient extends JPanel {
     private final JLabel status = new JLabel("Renderer: parado");
     private final JPanel canvas = new JPanel() {
         @Override
@@ -32,25 +35,28 @@ public class PreviewPanel extends JPanel {
             g.drawImage(image, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
         }
     };
+    private final Consumer<String> onEvent;
     private volatile BufferedImage image;
     private PrintWriter out;
+    private OutputStream rawOut;
     private Process process;
     private double zoom = 1.0;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-    public PreviewPanel() {
+    public RendererClient(Consumer<String> onEvent) {
+        this.onEvent = onEvent;
         setLayout(new BorderLayout());
         JToolBar bar = new JToolBar();
         bar.add(status);
         bar.addSeparator();
         bar.add(new JButton(new AbstractAction("Zoom +") {
-            @Override public void actionPerformed(ActionEvent e) { setZoom(zoom * 1.25, 4.0); }
+            @Override public void actionPerformed(ActionEvent e) { setZoom(zoom * 1.25); }
         }));
         bar.add(new JButton(new AbstractAction("Zoom −") {
-            @Override public void actionPerformed(ActionEvent e) { setZoom(zoom / 1.25, 0.25); }
+            @Override public void actionPerformed(ActionEvent e) { setZoom(zoom / 1.25); }
         }));
         bar.add(new JButton(new AbstractAction("Zoom 100%") {
-            @Override public void actionPerformed(ActionEvent e) { setZoom(1.0, 1.0); }
+            @Override public void actionPerformed(ActionEvent e) { setZoom(1.0); }
         }));
         add(bar, BorderLayout.NORTH);
         canvas.setBackground(Color.BLACK);
@@ -72,9 +78,26 @@ public class PreviewPanel extends JPanel {
         executor.execute(this::startRenderer);
     }
 
-    private void setZoom(double value, double limit) {
-        zoom = value > limit ? limit : Math.max(0.25, Math.min(4.0, value));
-        if (value > 4.0) zoom = 4.0;
+    public void sendLoad(String json) {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        synchronized (this) {
+            if (rawOut == null) return;
+            try {
+                rawOut.write(("LOAD " + bytes.length + "\n").getBytes(StandardCharsets.UTF_8));
+                rawOut.write(bytes);
+                rawOut.flush();
+            } catch (IOException ignored) {
+                // Socket cerrado: el renderer se reiniciará al cerrar el editor.
+            }
+        }
+    }
+
+    public void sendSelect(String id) {
+        send(id == null ? "SELECT" : "SELECT " + id);
+    }
+
+    private void setZoom(double value) {
+        zoom = Math.max(0.25, Math.min(4.0, value));
         send("ZOOM " + zoom);
     }
 
@@ -126,33 +149,44 @@ public class PreviewPanel extends JPanel {
                 return;
             }
             Socket socket = new Socket("127.0.0.1", port);
-            out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(socket.getOutputStream())));
+            rawOut = socket.getOutputStream();
+            out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(rawOut)));
             status.setText("Renderer: en marcha (puerto " + port + ")");
-            new Thread(() -> readFrames(socket), "preview-frames").start();
+            new Thread(() -> readMessages(socket), "renderer-messages").start();
             send("RESIZE " + Math.max(canvas.getWidth(), 640) + " " + Math.max(canvas.getHeight(), 360));
         } catch (Exception e) {
             status.setText("Renderer: error — " + e.getMessage());
         }
     }
 
-    private void readFrames(Socket socket) {
+    private void readMessages(Socket socket) {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()))) {
             while (!socket.isClosed()) {
-                int w = in.readInt(), h = in.readInt();
-                byte[] rgb = new byte[w * h * 3];
-                in.readFully(rgb);
-                BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-                for (int y = 0; y < h; y++) {
-                    for (int x = 0; x < w; x++) {
-                        int i = (y * w + x) * 3;
-                        img.setRGB(x, y, 0xFF000000 | ((rgb[i] & 0xFF) << 16) | ((rgb[i + 1] & 0xFF) << 8) | (rgb[i + 2] & 0xFF));
+                int type = in.read();
+                if (type < 0) break;
+                if (type == 1) {
+                    int w = in.readInt(), h = in.readInt();
+                    byte[] rgb = new byte[w * h * 3];
+                    in.readFully(rgb);
+                    BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            int i = (y * w + x) * 3;
+                            img.setRGB(x, y, 0xFF000000 | ((rgb[i] & 0xFF) << 16) | ((rgb[i + 1] & 0xFF) << 8) | (rgb[i + 2] & 0xFF));
+                        }
                     }
+                    BufferedImage ready = img;
+                    SwingUtilities.invokeLater(() -> { image = ready; canvas.repaint(); });
+                } else if (type == 2) {
+                    int len = in.readInt();
+                    byte[] bytes = new byte[len];
+                    in.readFully(bytes);
+                    String event = new String(bytes, StandardCharsets.UTF_8);
+                    SwingUtilities.invokeLater(() -> onEvent.accept(event));
                 }
-                BufferedImage ready = img;
-                SwingUtilities.invokeLater(() -> { image = ready; canvas.repaint(); });
             }
         } catch (IOException ignored) {
-            // Socket cerrado: el panel deja de recibir fotogramas.
+            // Socket cerrado: el lienzo deja de recibir fotogramas.
         }
     }
 
@@ -166,11 +200,9 @@ public class PreviewPanel extends JPanel {
         return null;
     }
 
-    @Override
-    public void removeNotify() {
+    public void shutdown() {
         send("SHUTDOWN");
         if (process != null) process.destroy();
         executor.shutdownNow();
-        super.removeNotify();
     }
 }

@@ -6,40 +6,47 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.gdxstudio.runtime.UiDocument;
+import com.gdxstudio.runtime.UiException;
+import com.gdxstudio.runtime.UiLoader;
+import com.gdxstudio.runtime.UiParser;
+import com.gdxstudio.runtime.UiScreen;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Fase 0: proceso que dibuja un Stage con un botón, envía fotogramas RGB por
- * socket al panel del plugin y recibe entrada/zoom/resize por líneas de texto.
- * Protocolo: MOUSE x y button pressed pw ph | DRAG x y pw ph |
- *            RESIZE w h | ZOOM f | SHUTDOWN
+ * Proceso que dibuja la vista previa fuera de pantalla y la envía por socket.
+ * Protocolo plugin→renderer (líneas de texto): MOUSE, DRAG, RESIZE, ZOOM,
+ * SELECT, SHUTDOWN; LOAD &lt;n&gt; seguido de n bytes de JSON .ui.json.
+ * Protocolo renderer→plugin: byte 1 = fotograma (int w, int h, RGB),
+ * byte 2 = evento (int len, UTF-8: SELECT &lt;id&gt; | ERROR &lt;msg&gt;).
  */
 public class RendererMain implements ApplicationListener {
     static final int BASE_W = 1280, BASE_H = 720;
@@ -48,26 +55,51 @@ public class RendererMain implements ApplicationListener {
     private final Socket socket;
     private final String fontPath;
     private final Queue<String> commands = new ConcurrentLinkedQueue<>();
+    private volatile String pendingLoad;
     private DataOutputStream out;
     private Stage stage;
     private FitViewport viewport;
+    private Skin skin;
+    private UiScreen screen;
+    private ShapeRenderer shapes;
     private volatile double zoom = 1.0;
     private volatile boolean shutdown;
+    private volatile String selectedId;
+    private int worldW = BASE_W, worldH = BASE_H;
     private long lastFrameSent;
 
     public RendererMain(Socket socket, String fontPath) {
         this.socket = socket;
         this.fontPath = fontPath;
         Thread reader = new Thread(() -> {
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+            try (DataInputStream in = new DataInputStream(socket.getInputStream())) {
                 String line;
-                while (!shutdown && (line = in.readLine()) != null) commands.offer(line);
+                while (!shutdown && (line = readLine(in)) != null) {
+                    if (line.startsWith("LOAD ")) {
+                        int n = Integer.parseInt(line.substring(5).trim());
+                        byte[] bytes = new byte[n];
+                        in.readFully(bytes);
+                        pendingLoad = new String(bytes, StandardCharsets.UTF_8);
+                    } else {
+                        commands.offer(line);
+                    }
+                }
             } catch (IOException ignored) {
                 // Conexión cerrada: el bucle de render termina con el proceso.
             }
         }, "renderer-commands");
         reader.setDaemon(true);
         reader.start();
+    }
+
+    private static String readLine(DataInputStream in) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int c;
+        while ((c = in.read()) != -1) {
+            if (c == '\n') return baos.toString(StandardCharsets.UTF_8);
+            if (c != '\r') baos.write(c);
+        }
+        return baos.size() == 0 ? null : baos.toString(StandardCharsets.UTF_8);
     }
 
     public static void main(String[] args) throws IOException {
@@ -104,40 +136,32 @@ public class RendererMain implements ApplicationListener {
         } catch (IOException e) {
             throw new IllegalStateException("Sin salida de socket", e);
         }
-        Skin skin = buildSkin(fontPath);
-        viewport = new FitViewport(BASE_W, BASE_H);
+        skin = buildSkin(fontPath);
+        viewport = new FitViewport(worldW, worldH);
         stage = new Stage(viewport);
-        Table table = new Table(skin);
-        table.setFillParent(true);
-        table.add(new Label("GdxStudio Preview", skin)).padBottom(16).row();
-        TextButton button = new TextButton("Click me: 0", skin);
-        button.addListener(new ClickListener() {
-            int count;
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                button.setText("Click me: " + (++count));
-            }
-        });
-        table.add(button).width(280).height(72);
-        stage.addActor(table);
+        shapes = new ShapeRenderer();
         applyZoom();
     }
 
     @Override
     public void resume() {
-        // Fase 0: sin estado que restaurar.
     }
 
     @Override
     public void pause() {
-        // Fase 0: sin estado que guardar.
     }
 
     @Override
     public void render() {
         processCommands();
+        if (pendingLoad != null) {
+            String json = pendingLoad;
+            pendingLoad = null;
+            applyLoad(json);
+        }
         stage.act(Math.min(Gdx.graphics.getDeltaTime(), 1f / 30f));
         stage.draw();
+        drawSelection();
         long now = System.currentTimeMillis();
         if (now - lastFrameSent >= FRAME_INTERVAL_MS) {
             lastFrameSent = now;
@@ -156,8 +180,36 @@ public class RendererMain implements ApplicationListener {
         try { socket.close(); } catch (IOException ignored) {}
     }
 
+    private void applyLoad(String json) {
+        try {
+            UiDocument doc = UiParser.parse(json);
+            UiScreen built = UiLoader.build(doc, skin);
+            worldW = doc.viewportWidth;
+            worldH = doc.viewportHeight;
+            stage.clear();
+            stage.addActor(built.root());
+            screen = built;
+            applyZoom();
+        } catch (UiException e) {
+            // Se conserva la última versión válida (§7).
+            sendEvent("ERROR " + e.getMessage());
+        }
+    }
+
+    private void drawSelection() {
+        if (selectedId == null || screen == null) return;
+        Actor actor = screen.findActor(selectedId);
+        if (actor == null) return;
+        shapes.setProjectionMatrix(viewport.getCamera().combined);
+        Vector2 pos = actor.localToStageCoordinates(new Vector2(0, 0));
+        shapes.begin(ShapeRenderer.ShapeType.Line);
+        shapes.setColor(Color.YELLOW);
+        shapes.rect(pos.x, pos.y, actor.getWidth(), actor.getHeight());
+        shapes.end();
+    }
+
     private void applyZoom() {
-        viewport.setWorldSize((float) (BASE_W / zoom), (float) (BASE_H / zoom));
+        viewport.setWorldSize((float) (worldW / zoom), (float) (worldH / zoom));
         viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
     }
 
@@ -175,8 +227,18 @@ public class RendererMain implements ApplicationListener {
                             case 2 -> Input.Buttons.MIDDLE;
                             default -> Input.Buttons.RIGHT;
                         };
-                        if ("1".equals(p[4])) stage.touchDown(sx, sy, 0, button);
-                        else stage.touchUp(sx, sy, 0, button);
+                        if ("1".equals(p[4])) {
+                            stage.touchDown(sx, sy, 0, button);
+                            if (screen != null) {
+                                Actor hit = hitActor(screen.root(), sx, sy);
+                                if (hit != null) {
+                                    String id = screen.idOf(hit);
+                                    if (id != null) sendEvent("SELECT " + id);
+                                }
+                            }
+                        } else {
+                            stage.touchUp(sx, sy, 0, button);
+                        }
                     }
                     case "DRAG" -> stage.touchDragged(toScreenX(Integer.parseInt(p[1]), Integer.parseInt(p[3])),
                             toScreenY(Integer.parseInt(p[2]), Integer.parseInt(p[4])), 0);
@@ -185,6 +247,7 @@ public class RendererMain implements ApplicationListener {
                         applyZoom();
                     }
                     case "ZOOM" -> { zoom = Double.parseDouble(p[1]); applyZoom(); }
+                    case "SELECT" -> selectedId = p.length > 1 ? p[1] : null;
                     case "SHUTDOWN" -> { shutdown = true; Gdx.app.exit(); }
                     default -> { /* ignorado */ }
                 }
@@ -192,6 +255,23 @@ public class RendererMain implements ApplicationListener {
                 // Comando mal formado: se descarta sin tumbar el renderer.
             }
         }
+    }
+
+    /**
+     * Hit-test recursivo: {@code Stage.hit} no distingue los widgets de sus
+     * actores internos (p. ej. la Label de un TextButton). Se para en el
+     * primer actor con id de pantalla.
+     */
+    private Actor hitActor(Actor actor, float sx, float sy) {
+        Vector2 local = actor.screenToLocalCoordinates(new Vector2(sx, sy));
+        if (local.x < 0 || local.x >= actor.getWidth() || local.y < 0 || local.y >= actor.getHeight()) return null;
+        if (actor instanceof com.badlogic.gdx.scenes.scene2d.Group group) {
+            for (int i = group.getChildren().size - 1; i >= 0; i--) {
+                Actor hit = hitActor(group.getChildren().get(i), sx, sy);
+                if (hit != null) return hit;
+            }
+        }
+        return screen != null && screen.idOf(actor) != null ? actor : null;
     }
 
     private int toScreenX(int panelX, int panelW) {
@@ -214,6 +294,7 @@ public class RendererMain implements ApplicationListener {
         byte[] data = new byte[w * h * 3];
         buf.get(data);
         try {
+            out.writeByte(1);
             out.writeInt(w);
             out.writeInt(h);
             out.write(FrameFlip.flip(data, w, h));
@@ -221,6 +302,18 @@ public class RendererMain implements ApplicationListener {
         } catch (IOException e) {
             shutdown = true;
             Gdx.app.exit();
+        }
+    }
+
+    private void sendEvent(String event) {
+        try {
+            byte[] bytes = event.getBytes(StandardCharsets.UTF_8);
+            out.writeByte(2);
+            out.writeInt(bytes.length);
+            out.write(bytes);
+            out.flush();
+        } catch (IOException ignored) {
+            // Socket cerrado: el bucle de render se apagará en el siguiente fotograma.
         }
     }
 
@@ -238,9 +331,9 @@ public class RendererMain implements ApplicationListener {
         style.font = font;
         style.up = up;
         style.down = down;
-        style.fontColor = new com.badlogic.gdx.graphics.Color(0.1f, 0.1f, 0.15f, 1f);
+        style.fontColor = new Color(0.1f, 0.1f, 0.15f, 1f);
         skin.add("default", style);
-        skin.add("default", new Label.LabelStyle(font, new com.badlogic.gdx.graphics.Color(0.1f, 0.1f, 0.15f, 1f)));
+        skin.add("default", new Label.LabelStyle(font, new Color(0.1f, 0.1f, 0.15f, 1f)));
         return skin;
     }
 

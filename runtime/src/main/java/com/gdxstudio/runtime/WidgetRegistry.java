@@ -26,8 +26,6 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 
 /** Regla de hijos permitidos para un widget. */
-enum ChildRule { ANY, LEAF, EXACTLY_1, EXACTLY_2 }
-
 /** Ayudante de construcción: skin y recursión sobre hijos. */
 interface BuildHelper {
     Skin skin();
@@ -38,38 +36,6 @@ interface BuildHelper {
 /** Fábrica de actores a partir de un nodo. */
 interface WidgetFactory {
     Actor create(UiNode node, BuildHelper helper);
-}
-
-/** Definición de una propiedad: tipo, valor por defecto y setter. */
-final class PropDef {
-    final Class<?> type;
-    final Object defaultValue;
-    final BiConsumer<Actor, Object> setter;
-
-    PropDef(Class<?> type, Object defaultValue, BiConsumer<Actor, Object> setter) {
-        this.type = type;
-        this.defaultValue = defaultValue;
-        this.setter = setter;
-    }
-}
-
-/** Definición completa de un widget registrado. */
-final class WidgetDef {
-    final String type;
-    final ChildRule childRule;
-    final LinkedHashMap<String, PropDef> props = new LinkedHashMap<>();
-    final WidgetFactory factory;
-
-    WidgetDef(String type, ChildRule childRule, WidgetFactory factory) {
-        this.type = type;
-        this.childRule = childRule;
-        this.factory = factory;
-    }
-
-    WidgetDef prop(String name, Class<?> type, Object def, BiConsumer<Actor, Object> setter) {
-        props.put(name, new PropDef(type, def, setter));
-        return this;
-    }
 }
 
 /**

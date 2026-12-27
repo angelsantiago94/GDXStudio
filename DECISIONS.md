@@ -64,3 +64,12 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   `setTitle` (se usa `getTitleLabel()`). `--release 8` solo en `compileJava`;
   los tests usan el toolchain 25. `enableHotReload` guarda el flag sin
   efecto hasta la fase 4.
+- **D-09 · Fase 2 (2026-12-27)**: protocolo renderer v2 — byte 1 = fotograma,
+  byte 2 = evento (SELECT/ERROR); comando `LOAD <n>` + n bytes de JSON.
+  `Stage.hit` no distingue widgets de sus actores internos (devuelve la
+  Label de un TextButton): hit-test recursivo propio con
+  `screenToLocalCoordinates` + bounds manuales, parando en el primer actor
+  con id de pantalla. `FileEditorProvider` en 2026.3 solo exige `accept`,
+  `createEditor`, `getEditorTypeId` y `getPolicy`
+  (`PLACE_BEFORE_DEFAULT_EDITOR`); `Messages.showInputDialog` no admite valor
+  inicial. Recursos lee el JSON de la skin sin contexto GL.

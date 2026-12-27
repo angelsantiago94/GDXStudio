@@ -7,8 +7,6 @@
         aparte, jerarquía, inspector y recarga en caliente.</description>
     <depends>com.intellij.modules.platform</depends>
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow id="GdxStudio Preview" anchor="bottom"
-                    factoryClass="com.gdxstudio.plugin.PreviewToolWindowFactory"
-                    canClose="true"/>
+        <fileEditorProvider implementation="com.gdxstudio.plugin.UiEditorProvider"/>
     </extensions>
 </idea-plugin>

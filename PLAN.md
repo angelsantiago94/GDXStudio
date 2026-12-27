@@ -46,8 +46,12 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
   queda como flag sin efecto hasta la fase 4. Tests: round-trip idempotente,
   archivos dañados, `id` duplicados, defaults omitidos, campos desconocidos
   conservados. Pendiente: ejecutar `sample` bajo Xvfb y validación en Fedora.
-- Fase 2: tool windows Paleta/Jerarquía/Inspector/Recursos/Consola, lienzo
-  con selección, guardar atómico. RF-01…RF-08, RF-09, RF-17 (recuperación 60 s).
+- Fase 2: **hecha** (compilada, 8 tests de plugin en verde, canal LOAD/SELECT
+  validado bajo Xvfb). Editor `.ui.json` con Paleta, Jerarquía, Inspector
+  (props + celda), Consola y Recursos (skin leída sin GL); lienzo sobre el
+  renderer con selección por clic y resalte; guardado atómico + recuperación
+  cada 60 s; `gdxstudio.json` y gestión de pantallas (crear/duplicar/
+  renombrar/eliminar). Pendiente: abrir el editor en un IDEA real (Fedora).
 
 ## Fases 3–4 — Edición y tiempo real
 

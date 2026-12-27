@@ -34,6 +34,18 @@ public final class UiScreen {
         return type.cast(actor);
     }
 
+    /** Actor asociado a un id, o null si no existe (sin lanzar). */
+    public Actor findActor(String id) {
+        return byId.get(id);
+    }
+
+    /** Id de un actor, o null si no pertenece a esta pantalla. */
+    public String idOf(Actor actor) {
+        for (Map.Entry<String, Actor> e : byId.entrySet())
+            if (e.getValue() == actor) return e.getKey();
+        return null;
+    }
+
     /** Se ejecuta al cargar y tras cada recarga, para reenlazar listeners. */
     public void onReload(Consumer<UiScreen> handler) {
         reloadHandlers.add(handler);
