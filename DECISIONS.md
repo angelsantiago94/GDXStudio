@@ -28,11 +28,12 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
 - **D-01 · Versiones verificables offline fijadas ya** en
   `gradle/libs.versions.toml`: gdx 1.14.2, Gradle 9.9.2, Java 25 (confirmados
   en caché/`java -version`).
-- **D-02 · IntelliJ Platform Gradle Plugin 2.x e IDEA 2026.3 sin fijar aún**:
-  no están en caché ni hay red para consultar el build exacto (p. ej. `263.x`).
-  shortcut: se deja como placeholder comentado en `libs.versions.toml`; fijar
-  al primer build en línea y anotar aquí el build usado. No inventar APIs ni
-  números de build.
+- **D-02 · Versiones fijadas en línea (2026-12-27, vía workaround DNS)**:
+  IntelliJ Platform Gradle Plugin **2.20.1**, IDEA **2026.3.2** (build
+  `263.9005.84`), Gradle **9.9.4**, JUnit **5.14.5** (último 5.x estable;
+  6.2.0-M1 es milestone y se descarta). Fuentes: `plugins.gradle.org/m2`,
+  `data.services.jetbrains.com`, `services.gradle.org/versions/current`,
+  Maven Central. `platformVersion` del plugin = `2026.3.2`.
 - **D-03 · Nombre del directorio**: el proyecto vive en `GdxSutdio`
   (typo del usuario al crear la carpeta). No se renombra: el nombre del
   artefacto/plugin es `GdxStudio`. Revisar si se quiere renombrar la carpeta.

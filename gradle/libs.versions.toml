@@ -1,17 +1,18 @@
 [versions]
-# Verificado 2026-12-27 contra caché local de Gradle (sin red en este entorno):
-gdx = "1.14.2"          # com.badlogicgames.gdx:* presente en ~/.gradle/caches
-gradle = "9.9.2"        # wrapper presente en ~/.gradle/wrapper/dists
-java = "25"             # Temurin 25.0.5.1 verificado con `java -version`
-# PENDIENTE de verificar en línea antes de la fase 0 (no inventar):
-#   intellij-platform = "2.x"   (IntelliJ Platform Gradle Plugin; no está en caché)
-#   idea = "2026.3"             (build exacto 26x.xxx por confirmar en línea)
+# Verificado en línea 2026-12-27 vía workaround DNS (dig @1.1.1.1 + curl --resolve):
+gdx = "1.14.2"                 # último release en Maven Central
+gradle = "9.9.4"               # services.gradle.org/versions/current
+intellij-platform = "2.20.1"   # último release en plugins.gradle.org/m2
+idea = "2026.3.2"              # build 263.9005.84 (data.services.jetbrains.com)
+junit = "5.14.5"               # último 5.x estable (6.2.0-M1 es milestone)
+java = "25"                    # Temurin 25.0.5.1 verificado con `java -version`
 
 [libraries]
 gdx = { group = "com.badlogicgames.gdx", name = "gdx", version.ref = "gdx" }
 gdx-backend-lwjgl3 = { group = "com.badlogicgames.gdx", name = "gdx-backend-lwjgl3", version.ref = "gdx" }
 gdx-platform = { group = "com.badlogicgames.gdx", name = "gdx-platform", version.ref = "gdx", classifier = "natives-desktop" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 
 [plugins]
-# PENDIENTE: fijar versión 2.x verificada en línea (ver DECISIONS.md D-02).
-# intellij-platform = { id = "org.jetbrains.intellij.platform", version.ref = "intellij-platform" }
+intellij-platform = { id = "org.jetbrains.intellij.platform", version.ref = "intellij-platform" }

@@ -19,8 +19,9 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
 
 ## Prerrequisitos (antes de la fase 0)
 
-1. Con red: fijar en `gradle/libs.versions.toml` el IntelliJ Platform Gradle
-   Plugin 2.x y el build exacto de IDEA 2026.3; anotarlo en `DECISIONS.md` (D-02).
+1. ✅ Con red (vía workaround DNS): fijadas en `gradle/libs.versions.toml`
+   IntelliJ Platform Gradle Plugin 2.20.1 y IDEA 2026.3.2 (build 263.9005.84);
+   anotado en `DECISIONS.md` (D-02). Queda generar el wrapper 9.9.4.
 2. Instalar Xvfb + Mesa (`xvfb`, `libgl1-mesa-dri`) y exportar
    `JAVA_HOME=~/.hermes/tools/jdk25` y `ANDROID_HOME=~/Android/Sdk`.
 3. Scaffold: `settings.gradle.kts` + 4 módulos Gradle (`runtime`, `plugin`,
