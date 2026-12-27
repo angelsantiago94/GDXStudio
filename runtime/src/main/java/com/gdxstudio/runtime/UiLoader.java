@@ -16,10 +16,26 @@ public final class UiLoader {
     }
 
     public static UiScreen load(FileHandle file, Skin skin) {
-        return build(parse(file), skin);
+        UiScreen screen = build(parse(file), skin);
+        screen.setSource(file, skin, null);
+        return screen;
+    }
+
+    /** Carga el Skin desde su fichero; el hot-reload también vigila ese fichero. */
+    public static UiScreen load(FileHandle file, FileHandle skinFile) {
+        Skin skin = new Skin(skinFile);
+        UiScreen screen = build(parse(file), skin);
+        screen.setSource(file, skin, skinFile);
+        return screen;
     }
 
     public static UiScreen build(UiDocument doc, Skin skin) {
+        UiScreen screen = buildInternal(doc, skin);
+        screen.fireReload();
+        return screen;
+    }
+
+    static UiScreen buildInternal(UiDocument doc, Skin skin) {
         Map<String, Actor> byId = new LinkedHashMap<>();
         BuildHelper helper = new BuildHelper() {
             @Override
@@ -33,9 +49,7 @@ public final class UiLoader {
             }
         };
         Actor root = buildNode(doc.root, helper, byId);
-        UiScreen screen = new UiScreen(root, byId);
-        screen.fireReload();
-        return screen;
+        return new UiScreen(root, byId);
     }
 
     private static Actor buildNode(UiNode node, BuildHelper helper, Map<String, Actor> byId) {

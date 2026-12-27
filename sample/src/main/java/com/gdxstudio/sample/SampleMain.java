@@ -42,6 +42,7 @@ public class SampleMain extends ApplicationAdapter {
         UiScreen menu = UiLoader.load(Gdx.files.internal("ui/menu.ui.json"), skin);
         stage.addActor(menu.root());
         menu.onReload(ui -> {
+            System.out.println("Sample: pantalla recargada");
             TextButton play = ui.find("play", TextButton.class);
             play.addListener(new ClickListener() {
                 @Override
@@ -50,6 +51,7 @@ public class SampleMain extends ApplicationAdapter {
                 }
             });
         });
+        menu.enableHotReload(true);
         System.out.println("Sample: menú cargado");
     }
 

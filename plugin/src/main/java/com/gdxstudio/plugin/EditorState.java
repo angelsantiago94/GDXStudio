@@ -265,6 +265,10 @@ public final class EditorState {
         });
     }
 
+    public void setViewportType(String type) {
+        mutate("Viewport " + type, () -> document.viewportType = type);
+    }
+
     private boolean acceptsChild(UiNode node) {
         WidgetDef def = WidgetRegistry.lookup(node.type);
         if (def == null) return false;

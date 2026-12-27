@@ -21,7 +21,11 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.badlogic.gdx.utils.viewport.StretchViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import com.gdxstudio.runtime.UiDocument;
 import com.gdxstudio.runtime.UiException;
 import com.gdxstudio.runtime.UiLoader;
@@ -58,7 +62,7 @@ public class RendererMain implements ApplicationListener {
     private volatile String pendingLoad;
     private DataOutputStream out;
     private Stage stage;
-    private FitViewport viewport;
+    private Viewport viewport;
     private Skin skin;
     private UiScreen screen;
     private ShapeRenderer shapes;
@@ -138,7 +142,7 @@ public class RendererMain implements ApplicationListener {
             throw new IllegalStateException("Sin salida de socket", e);
         }
         skin = buildSkin(fontPath);
-        viewport = new FitViewport(worldW, worldH);
+        viewport = newViewport("fit", worldW, worldH);
         stage = new Stage(viewport);
         shapes = new ShapeRenderer();
         applyZoom();
@@ -187,6 +191,8 @@ public class RendererMain implements ApplicationListener {
             UiScreen built = UiLoader.build(doc, skin);
             worldW = doc.viewportWidth;
             worldH = doc.viewportHeight;
+            viewport = newViewport(doc.viewportType, worldW, worldH);
+            stage.setViewport(viewport);
             stage.clear();
             stage.addActor(built.root());
             screen = built;
@@ -195,6 +201,15 @@ public class RendererMain implements ApplicationListener {
             // Se conserva la última versión válida (§7).
             sendEvent("ERROR " + e.getMessage());
         }
+    }
+
+    private Viewport newViewport(String type, int w, int h) {
+        return switch (type == null ? "fit" : type.toLowerCase()) {
+            case "extend" -> new ExtendViewport(w, h);
+            case "screen" -> new ScreenViewport();
+            case "stretch" -> new StretchViewport(w, h);
+            default -> new FitViewport(w, h);
+        };
     }
 
     private void drawSelection() {
@@ -250,6 +265,7 @@ public class RendererMain implements ApplicationListener {
                     case "ZOOM" -> { zoom = Double.parseDouble(p[1]); applyZoom(); }
                     case "SELECT" -> selectedId = p.length > 1 ? p[1] : null;
                     case "TESTMODE" -> testMode = p.length > 1 && Boolean.parseBoolean(p[1]);
+                    case "DEBUGLINES" -> stage.setDebugAll(p.length > 1 && Boolean.parseBoolean(p[1]));
                     case "SHUTDOWN" -> { shutdown = true; Gdx.app.exit(); }
                     default -> { /* ignorado */ }
                 }

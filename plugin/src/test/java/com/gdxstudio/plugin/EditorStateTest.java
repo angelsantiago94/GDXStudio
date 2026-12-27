@@ -106,6 +106,13 @@ class EditorStateTest {
     }
 
     @Test
+    void setViewportTypeChangesDocument() {
+        state.setViewportType("fit");
+        assertEquals("fit", state.document().viewportType);
+        assertEquals(List.of("Viewport fit"), edits);
+    }
+
+    @Test
     void snapshotRestoreRoundTrip() {
         state.select("play");
         String before = state.snapshot();

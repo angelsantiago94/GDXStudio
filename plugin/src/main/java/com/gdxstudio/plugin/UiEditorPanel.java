@@ -94,6 +94,14 @@ public final class UiEditorPanel extends JPanel {
             }
         });
         toolbar.add(resolutionCombo);
+        JComboBox<String> viewportCombo = new JComboBox<>(new String[]{"fit", "extend", "screen", "stretch"});
+        viewportCombo.setSelectedItem(state.document().viewportType == null ? "fit" : state.document().viewportType);
+        viewportCombo.addActionListener(e ->
+                state.setViewportType((String) viewportCombo.getSelectedItem()));
+        toolbar.add(viewportCombo);
+        JCheckBox debugLines = new JCheckBox("Líneas de depuración");
+        debugLines.addActionListener(e -> canvas.setDebugLines(debugLines.isSelected()));
+        toolbar.add(debugLines);
         JCheckBox testMode = new JCheckBox("Modo prueba");
         testMode.addActionListener(e -> canvas.setTestMode(testMode.isSelected()));
         toolbar.add(testMode);
@@ -162,6 +170,17 @@ public final class UiEditorPanel extends JPanel {
         });
         bindKeys();
         detectProject();
+        startAssetWatcher();
+    }
+
+    private void startAssetWatcher() {
+        Path assets = Path.of(file.getPath()).getParent();
+        AssetWatcher watcher = new AssetWatcher(assets, changed ->
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    console.log("Asset cambiado: " + changed.getFileName() + " — vista previa actualizada");
+                    canvas.sendLoad(UiSerializer.serialize(state.document()));
+                }));
+        watcher.start();
     }
 
     public void setEditor(UiEditor editor) {

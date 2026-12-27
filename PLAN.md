@@ -61,9 +61,13 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
   IDEA (snapshots antes/después, `DocumentUndoableAction`), copiar/cortar/
   pegar/duplicar con regeneración de `id`, resoluciones presets y modo
   prueba (clic sin selección). Pendiente: arrastrar en IDEA real.
-- Fase 4: recarga de Skin/atlas/fuentes/imágenes en disco; hot-reload en el
-  juego (solo escritorio, desactivado por defecto, `<500 ms`, conserva última
-  versión válida). RF-11…RF-13, RF-18, RF-19.
+- Fase 4: **hecha** (32/32 tests, hot-reload validado bajo Xvfb: editar el
+  `.ui.json` recarga la pantalla en vivo). Hot-reload real en el runtime
+  (`UiScreen.Watcher` + `postRunnable`, solo escritorio, conserva la última
+  versión válida, recarga Skin desde fichero), `AssetWatcher` en el editor
+  (Skin/atlas/fuentes/imágenes → refresca la vista previa), viewports
+  Fit/Extend/Screen/Stretch (RF-12) y líneas de depuración (RF-11).
+  Pendiente: recarga en IDEA real y validación en Fedora.
 
 ## Fases 5–6 — Flujo completo y cierre
 

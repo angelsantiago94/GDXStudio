@@ -64,6 +64,17 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   `setTitle` (se usa `getTitleLabel()`). `--release 8` solo en `compileJava`;
   los tests usan el toolchain 25. `enableHotReload` guarda el flag sin
   efecto hasta la fase 4.
+- **D-11 · Fase 4 (2026-12-27)**: hot-reload en `UiScreen` con `WatchService`
+  en hilo daemon + `Gdx.app.postRunnable` (solo `ApplicationType.Desktop`);
+  `swap` reemplaza la raíz en su `Group` padre conservando el índice y
+  re-dispara `onReload`. Ante error se conserva la última versión válida.
+  `UiLoader.load(FileHandle, FileHandle)` carga Skin desde fichero y el
+  watcher también recarga el Skin. El runtime sigue en `--release 8`: sin
+  `var` ni métodos `final` de `Thread` sobrescritos. El editor vigila el
+  directorio del `.ui.json` con `AssetWatcher` (debounce 300 ms) y reenvía
+  `LOAD`. El renderer crea el viewport según `viewport.type` y acepta
+  `DEBUGLINES`. shortcut: el `AssetWatcher` del panel no se cierra al
+  desacoplar el editor (hilo daemon); cerrar en `dispose` de `UiEditor`.
 - **D-10 · Fase 3 (2026-12-27)**: deshacer vía `UndoManager.undoableActionPerformed`
   con `DocumentUndoableAction` (snapshots antes/después del documento; el
   tope de 200 pasos lo impone el propio UndoManager). `EditorState.mutate`

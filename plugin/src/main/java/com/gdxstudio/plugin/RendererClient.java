@@ -113,6 +113,10 @@ public class RendererClient extends JPanel {
         send("TESTMODE " + enabled);
     }
 
+    public void setDebugLines(boolean enabled) {
+        send("DEBUGLINES " + enabled);
+    }
+
     /** Suelta de la paleta sobre el lienzo: el panel añade el nodo al actor seleccionado. */
     public void setPaletteDropHandler(java.util.function.BiConsumer<String, Point> handler) {
         canvas.setDropTarget(new DropTarget(canvas, DnDConstants.ACTION_COPY, new DropTargetAdapter() {
