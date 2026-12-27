@@ -27,12 +27,19 @@ public final class EditorState {
         void onDirtyChanged(boolean dirty);
     }
 
+    /** Recibe cada edición deshacer (antes/después) para registrarla en IDEA. */
+    public interface EditHook {
+        void onEdit(String before, String after, String label);
+    }
+
     private final Path file;
     private UiDocument document;
     private String selectedId;
     private boolean dirty;
     private final List<Listener> listeners = new ArrayList<>();
     private final javax.swing.Timer recoveryTimer;
+    private EditHook editHook;
+    private String clipboard;
 
     public EditorState(Path file) {
         this.file = file;
@@ -44,6 +51,34 @@ public final class EditorState {
 
     public void addListener(Listener listener) {
         listeners.add(listener);
+    }
+
+    public void setEditHook(EditHook hook) {
+        this.editHook = hook;
+    }
+
+    public String snapshot() {
+        return UiSerializer.serialize(document);
+    }
+
+    /** Restaura el documento desde un snapshot (deshacer/rehacer). */
+    public void restore(String json) {
+        document = UiParser.parse(json);
+        if (selectedId == null || findById(document.root, selectedId) == null) selectedId = document.root.id;
+        setDirty(true);
+        fireDocumentChanged();
+    }
+
+    /** Ejecuta una mutación registrando antes/después para el deshacer. */
+    private void mutate(String label, Runnable op) {
+        String before = snapshot();
+        op.run();
+        String after = snapshot();
+        if (!before.equals(after)) {
+            if (editHook != null) editHook.onEdit(before, after, label);
+            setDirty(true);
+            fireDocumentChanged();
+        }
     }
 
     public UiDocument document() {
@@ -130,9 +165,22 @@ public final class EditorState {
     public void addNode(String type) {
         UiNode parent = selectedNode();
         if (parent == null || !acceptsChild(parent)) parent = document.root;
-        UiNode node = new UiNode();
-        node.type = type;
-        node.id = uniqueId(type.toLowerCase());
+        addNodeUnder(type, parent.id);
+    }
+
+    public void addNodeUnder(String type, String parentId) {
+        mutate("Añadir " + type, () -> {
+            UiNode parent = findById(document.root, parentId);
+            if (parent == null || !acceptsChild(parent)) parent = document.root;
+            UiNode node = new UiNode();
+            node.type = type;
+            node.id = uniqueId(type.toLowerCase());
+            insertChild(parent, node);
+            select(node.id);
+        });
+    }
+
+    private void insertChild(UiNode parent, UiNode node) {
         if ("Table".equals(parent.type)) {
             if (parent.rows == null) parent.rows = new ArrayList<>();
             List<UiNode> row = new ArrayList<>();
@@ -142,8 +190,79 @@ public final class EditorState {
             if (parent.children == null) parent.children = new ArrayList<>();
             parent.children.add(node);
         }
-        markDirty();
-        select(node.id);
+    }
+
+    public void deleteSelected() {
+        UiNode node = selectedNode();
+        if (node == null || node == document.root) return;
+        mutate("Eliminar " + node.id, () -> {
+            UiNode parent = findParent(node.id);
+            if (parent != null) removeChild(parent, node);
+            select(parent == null ? document.root.id : parent.id);
+        });
+    }
+
+    /** Mueve un nodo bajo otro padre. Devuelve false si no es válido. */
+    public boolean moveNode(String id, String newParentId) {
+        UiNode node = findById(document.root, id);
+        UiNode newParent = findById(document.root, newParentId);
+        if (node == null || newParent == null || node == document.root || node == newParent
+                || findById(node, newParentId) != null || !acceptsChild(newParent)) return false;
+        mutate("Mover " + id, () -> {
+            UiNode oldParent = findParent(id);
+            if (oldParent != null) removeChild(oldParent, node);
+            insertChild(newParent, node);
+            select(id);
+        });
+        return true;
+    }
+
+    private void removeChild(UiNode parent, UiNode node) {
+        if (parent.rows != null) {
+            for (List<UiNode> row : new ArrayList<>(parent.rows)) {
+                if (row.remove(node) && row.isEmpty()) parent.rows.remove(row);
+            }
+        }
+        if (parent.children != null) parent.children.remove(node);
+    }
+
+    public void copySelected() {
+        UiNode node = selectedNode();
+        if (node != null) clipboard = UiSerializer.serializeNode(node);
+    }
+
+    public void cutSelected() {
+        copySelected();
+        deleteSelected();
+    }
+
+    public void paste() {
+        if (clipboard == null || clipboard.isBlank()) return;
+        UiNode selected = selectedNode();
+        UiNode parent = selected == null || !acceptsChild(selected) ? document.root : selected;
+        mutate("Pegar", () -> {
+            UiNode node = UiParser.parseNode(clipboard);
+            regenerateIds(node);
+            insertChild(parent, node);
+            select(node.id);
+        });
+    }
+
+    public void duplicateSelected() {
+        copySelected();
+        paste();
+    }
+
+    private void regenerateIds(UiNode node) {
+        node.id = uniqueId(node.type.toLowerCase());
+        for (UiNode child : allChildren(node)) regenerateIds(child);
+    }
+
+    public void setViewport(int width, int height) {
+        mutate("Viewport " + width + "x" + height, () -> {
+            document.viewportWidth = width;
+            document.viewportHeight = height;
+        });
     }
 
     private boolean acceptsChild(UiNode node) {
@@ -170,23 +289,21 @@ public final class EditorState {
     }
 
     public void updateProp(UiNode node, String key, Object value) {
-        WidgetDef def = WidgetRegistry.lookup(node.type);
-        if (def != null) {
-            Object defValue = def.props.get(key).defaultValue;
-            if (isDefault(value, defValue)) {
+        mutate("Editar " + key, () -> {
+            WidgetDef def = WidgetRegistry.lookup(node.type);
+            if (def != null && def.props.containsKey(key) && isDefault(value, def.props.get(key).defaultValue)) {
                 node.props.remove(key);
-                markDirty();
-                return;
+            } else {
+                node.props.put(key, value);
             }
-        }
-        node.props.put(key, value);
-        markDirty();
+        });
     }
 
     public void updateCell(UiNode node, String key, Object value) {
-        if (node.cell == null) node.cell = new java.util.LinkedHashMap<>();
-        node.cell.put(key, value);
-        markDirty();
+        mutate("Editar celda " + key, () -> {
+            if (node.cell == null) node.cell = new java.util.LinkedHashMap<>();
+            node.cell.put(key, value);
+        });
     }
 
     public UiNode findParent(String id) {

@@ -1,7 +1,6 @@
 package com.gdxstudio.plugin;
 
-import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.command.CommandProcessor;
+import com.intellij.openapi.command.undo.UndoManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
@@ -10,7 +9,6 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.gdxstudio.runtime.UiSerializer;
 
 import javax.swing.*;
-import javax.swing.event.DocumentEvent;
 import java.awt.*;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,6 +16,10 @@ import java.nio.file.Path;
 
 /** Editor visual .ui.json: Paleta, Jerarquía, lienzo, Inspector, Consola y Recursos. */
 public final class UiEditorPanel extends JPanel {
+    private static final String[][] RESOLUTIONS = {
+            {"1280×720", "1280", "720"}, {"1920×1080", "1920", "1080"},
+            {"800×600", "800", "600"}, {"854×480", "854", "480"}, {"2560×1440", "2560", "1440"}};
+
     private final Project project;
     private final VirtualFile file;
     private final EditorState state;
@@ -28,12 +30,18 @@ public final class UiEditorPanel extends JPanel {
     private final ResourcesPanel resources;
     private final JLabel status = new JLabel();
     private final javax.swing.Timer sendTimer;
+    private final JComboBox<String> resolutionCombo = new JComboBox<>();
+    private UiEditor editor;
+    private String pendingPaletteDrop;
 
     public UiEditorPanel(Project project, VirtualFile file) {
         this.project = project;
         this.file = file;
         Path path = Path.of(file.getPath());
         this.state = new EditorState(path);
+        state.setEditHook((before, after, label) ->
+                UndoManager.getInstance(project).undoableActionPerformed(
+                        new DocumentUndoableAction(state, before, after, label)));
         if (state.hasNewerRecovery()) {
             state.loadRecovery();
             consoleLog("Restaurada copia de recuperación más reciente que el archivo");
@@ -49,6 +57,46 @@ public final class UiEditorPanel extends JPanel {
         toolbar.add(new JButton(new AbstractAction("Guardar (Ctrl+S)") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { save(); }
         }));
+        toolbar.addSeparator();
+        toolbar.add(new JButton(new AbstractAction("Deshacer") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { undo(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Rehacer") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { redo(); }
+        }));
+        toolbar.addSeparator();
+        toolbar.add(new JButton(new AbstractAction("Cortar") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.cutSelected(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Copiar") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.copySelected(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Pegar") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.paste(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Duplicar") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.duplicateSelected(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Eliminar") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.deleteSelected(); }
+        }));
+        toolbar.addSeparator();
+        for (String[] r : RESOLUTIONS) resolutionCombo.addItem(r[0]);
+        resolutionCombo.setSelectedItem(resolutionLabel(state.document().viewportWidth, state.document().viewportHeight));
+        resolutionCombo.addActionListener(e -> {
+            String selected = (String) resolutionCombo.getSelectedItem();
+            for (String[] r : RESOLUTIONS) {
+                if (r[0].equals(selected)) {
+                    state.setViewport(Integer.parseInt(r[1]), Integer.parseInt(r[2]));
+                    canvas.sendResize(Integer.parseInt(r[1]), Integer.parseInt(r[2]));
+                    return;
+                }
+            }
+        });
+        toolbar.add(resolutionCombo);
+        JCheckBox testMode = new JCheckBox("Modo prueba");
+        testMode.addActionListener(e -> canvas.setTestMode(testMode.isSelected()));
+        toolbar.add(testMode);
         toolbar.addSeparator();
         toolbar.add(new JButton(new AbstractAction("Nueva pantalla") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { newScreen(); }
@@ -107,7 +155,64 @@ public final class UiEditorPanel extends JPanel {
         inspector.refresh();
         resources.refresh();
         canvas.sendLoad(UiSerializer.serialize(state.document()));
+        canvas.setPaletteDropHandler((type, point) -> {
+            pendingPaletteDrop = type;
+            canvas.sendMouseAt(point.x, point.y, true);
+            canvas.sendMouseAt(point.x, point.y, false);
+        });
+        bindKeys();
         detectProject();
+    }
+
+    public void setEditor(UiEditor editor) {
+        this.editor = editor;
+    }
+
+    private void undo() {
+        if (editor != null) UndoManager.getInstance(project).undo(editor);
+    }
+
+    private void redo() {
+        if (editor != null) UndoManager.getInstance(project).redo(editor);
+    }
+
+    private static String resolutionLabel(int w, int h) {
+        for (String[] r : RESOLUTIONS)
+            if (Integer.parseInt(r[1]) == w && Integer.parseInt(r[2]) == h) return r[0];
+        return RESOLUTIONS[0][0];
+    }
+
+    private void bindKeys() {
+        InputMap input = getInputMap(JComponent.WHEN_FOCUSED);
+        ActionMap actions = getActionMap();
+        input.put(KeyStroke.getKeyStroke("ctrl Z"), "undo");
+        actions.put("undo", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { undo(); }
+        });
+        input.put(KeyStroke.getKeyStroke("ctrl Y"), "redo");
+        actions.put("redo", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { redo(); }
+        });
+        input.put(KeyStroke.getKeyStroke("ctrl C"), "copy");
+        actions.put("copy", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.copySelected(); }
+        });
+        input.put(KeyStroke.getKeyStroke("ctrl X"), "cut");
+        actions.put("cut", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.cutSelected(); }
+        });
+        input.put(KeyStroke.getKeyStroke("ctrl V"), "paste");
+        actions.put("paste", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.paste(); }
+        });
+        input.put(KeyStroke.getKeyStroke("ctrl D"), "duplicate");
+        actions.put("duplicate", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.duplicateSelected(); }
+        });
+        input.put(KeyStroke.getKeyStroke("DELETE"), "delete");
+        actions.put("delete", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { state.deleteSelected(); }
+        });
     }
 
     private void consoleLog(String text) {
@@ -115,8 +220,16 @@ public final class UiEditorPanel extends JPanel {
     }
 
     private void onRendererEvent(String event) {
-        if (event.startsWith("SELECT ")) state.select(event.substring(7));
-        else if (event.startsWith("ERROR ")) console.log("Renderer: " + event.substring(6));
+        if (event.startsWith("SELECT ")) {
+            String id = event.substring(7);
+            if (pendingPaletteDrop != null) {
+                String type = pendingPaletteDrop;
+                pendingPaletteDrop = null;
+                state.addNodeUnder(type, id);
+            } else {
+                state.select(id);
+            }
+        } else if (event.startsWith("ERROR ")) console.log("Renderer: " + event.substring(6));
     }
 
     private void detectProject() {

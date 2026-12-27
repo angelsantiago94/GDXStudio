@@ -28,6 +28,13 @@ public final class UiSerializer {
         return out.toString();
     }
 
+    /** Serializa un nodo suelto (portapapeles) con el mismo formato. */
+    public static String serializeNode(UiNode node) {
+        StringBuilder out = new StringBuilder();
+        writeNode(out, node, 0);
+        return out.toString();
+    }
+
     private static void writeNode(StringBuilder out, UiNode node, int indent) {
         String pad = pad(indent);
         String inner = pad(indent + 1);

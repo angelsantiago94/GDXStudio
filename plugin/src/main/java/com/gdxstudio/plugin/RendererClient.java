@@ -2,6 +2,11 @@ package com.gdxstudio.plugin;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.datatransfer.Transferable;
+import java.awt.dnd.DnDConstants;
+import java.awt.dnd.DropTarget;
+import java.awt.dnd.DropTargetAdapter;
+import java.awt.dnd.DropTargetDropEvent;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -94,6 +99,38 @@ public class RendererClient extends JPanel {
 
     public void sendSelect(String id) {
         send(id == null ? "SELECT" : "SELECT " + id);
+    }
+
+    public void sendMouseAt(int x, int y, boolean pressed) {
+        send("MOUSE " + x + " " + y + " 1 " + (pressed ? 1 : 0) + " " + canvas.getWidth() + " " + canvas.getHeight());
+    }
+
+    public void sendResize(int w, int h) {
+        send("RESIZE " + w + " " + h);
+    }
+
+    public void setTestMode(boolean enabled) {
+        send("TESTMODE " + enabled);
+    }
+
+    /** Suelta de la paleta sobre el lienzo: el panel añade el nodo al actor seleccionado. */
+    public void setPaletteDropHandler(java.util.function.BiConsumer<String, Point> handler) {
+        canvas.setDropTarget(new DropTarget(canvas, DnDConstants.ACTION_COPY, new DropTargetAdapter() {
+            @Override
+            public void drop(DropTargetDropEvent e) {
+                try {
+                    if (!e.getTransferable().isDataFlavorSupported(UiDrag.PALETTE)) {
+                        e.rejectDrop();
+                        return;
+                    }
+                    String type = (String) e.getTransferable().getTransferData(UiDrag.PALETTE);
+                    handler.accept(type, e.getLocation());
+                    e.dropComplete(true);
+                } catch (Exception ex) {
+                    e.rejectDrop();
+                }
+            }
+        }));
     }
 
     private void setZoom(double value) {

@@ -45,6 +45,17 @@ public final class UiParser {
         return "version".equals(name) || "viewport".equals(name) || "skin".equals(name) || "root".equals(name);
     }
 
+    /** Parsea un nodo suelto (portapapeles), sin validación de unicidad global. */
+    public static UiNode parseNode(String json) {
+        JsonValue value;
+        try {
+            value = new JsonReader().parse(json);
+        } catch (Exception e) {
+            throw new UiException("JSON inválido: " + e.getMessage(), e);
+        }
+        return parseNode(value);
+    }
+
     private static UiNode parseNode(JsonValue v) {
         if (!v.isObject()) throw new UiException("Cada nodo debe ser un objeto JSON");
         UiNode node = new UiNode();

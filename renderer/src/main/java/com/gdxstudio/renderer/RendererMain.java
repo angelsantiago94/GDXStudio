@@ -65,6 +65,7 @@ public class RendererMain implements ApplicationListener {
     private volatile double zoom = 1.0;
     private volatile boolean shutdown;
     private volatile String selectedId;
+    private volatile boolean testMode;
     private int worldW = BASE_W, worldH = BASE_H;
     private long lastFrameSent;
 
@@ -229,7 +230,7 @@ public class RendererMain implements ApplicationListener {
                         };
                         if ("1".equals(p[4])) {
                             stage.touchDown(sx, sy, 0, button);
-                            if (screen != null) {
+                            if (!testMode && screen != null) {
                                 Actor hit = hitActor(screen.root(), sx, sy);
                                 if (hit != null) {
                                     String id = screen.idOf(hit);
@@ -248,6 +249,7 @@ public class RendererMain implements ApplicationListener {
                     }
                     case "ZOOM" -> { zoom = Double.parseDouble(p[1]); applyZoom(); }
                     case "SELECT" -> selectedId = p.length > 1 ? p[1] : null;
+                    case "TESTMODE" -> testMode = p.length > 1 && Boolean.parseBoolean(p[1]);
                     case "SHUTDOWN" -> { shutdown = true; Gdx.app.exit(); }
                     default -> { /* ignorado */ }
                 }

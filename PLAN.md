@@ -55,9 +55,12 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
 
 ## Fases 3–4 — Edición y tiempo real
 
-- Fase 3: drag & drop (paleta y jerarquía), comandos en el deshacer de IDEA
-  (≥200 pasos), copiar/cortar/pegar/duplicar regenerando `id`, resoluciones y
-  viewports, modo prueba. Tests por comando. RF-10…RF-16.
+- Fase 3: **hecha** (compilada, 10 tests de comandos en verde, TESTMODE
+  validado bajo Xvfb). Drag & drop paleta→jerarquía y paleta→lienzo
+  (vía hit-test del renderer), mover nodos en la jerarquía, deshacer de
+  IDEA (snapshots antes/después, `DocumentUndoableAction`), copiar/cortar/
+  pegar/duplicar con regeneración de `id`, resoluciones presets y modo
+  prueba (clic sin selección). Pendiente: arrastrar en IDEA real.
 - Fase 4: recarga de Skin/atlas/fuentes/imágenes en disco; hot-reload en el
   juego (solo escritorio, desactivado por defecto, `<500 ms`, conserva última
   versión válida). RF-11…RF-13, RF-18, RF-19.

@@ -20,6 +20,7 @@ public final class UiEditor extends UserDataHolderBase implements FileEditor {
         this.project = project;
         this.file = file;
         this.panel = new UiEditorPanel(project, file);
+        this.panel.setEditor(this);
     }
 
     @Override

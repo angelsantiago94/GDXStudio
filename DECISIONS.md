@@ -64,6 +64,14 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   `setTitle` (se usa `getTitleLabel()`). `--release 8` solo en `compileJava`;
   los tests usan el toolchain 25. `enableHotReload` guarda el flag sin
   efecto hasta la fase 4.
+- **D-10 · Fase 3 (2026-12-27)**: deshacer vía `UndoManager.undoableActionPerformed`
+  con `DocumentUndoableAction` (snapshots antes/después del documento; el
+  tope de 200 pasos lo impone el propio UndoManager). `EditorState.mutate`
+  centraliza cada comando y notifica por `EditHook`. Drag & drop con
+  sabores propios (`UiDrag`); la suelta en el lienzo reenvía un clic
+  sintético y añade el nodo al actor que responde `SELECT`. `TESTMODE`
+  en el renderer suprime los eventos de selección. `UiParser.parseNode` /
+  `UiSerializer.serializeNode` para el portapapeles de nodos.
 - **D-09 · Fase 2 (2026-12-27)**: protocolo renderer v2 — byte 1 = fotograma,
   byte 2 = evento (SELECT/ERROR); comando `LOAD <n>` + n bytes de JSON.
   `Stage.hit` no distingue widgets de sus actores internos (devuelve la
