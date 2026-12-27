@@ -1,0 +1,142 @@
+package com.gdxstudio.runtime;
+
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
+
+/** Convierte texto .ui.json en {@link UiDocument}, validando el formato. */
+public final class UiParser {
+    public static final int SUPPORTED_VERSION = 1;
+
+    public static UiDocument parse(String json) {
+        JsonValue root;
+        try {
+            root = new JsonReader().parse(json);
+        } catch (Exception e) {
+            throw new UiException("JSON inválido: " + e.getMessage(), e);
+        }
+        if (root == null || !root.isObject()) throw new UiException("La raíz debe ser un objeto JSON");
+        UiDocument doc = new UiDocument();
+        doc.version = root.getInt("version", 1);
+        if (doc.version != SUPPORTED_VERSION)
+            throw new UiException("Versión no soportada: " + doc.version + " (solo se admite " + SUPPORTED_VERSION + ")");
+        JsonValue viewport = root.get("viewport");
+        if (viewport != null && viewport.isObject()) {
+            doc.viewportType = viewport.getString("type", "extend");
+            doc.viewportWidth = viewport.getInt("width", 1280);
+            doc.viewportHeight = viewport.getInt("height", 720);
+        }
+        if (root.has("skin")) doc.skin = root.getString("skin");
+        JsonValue rootNode = root.get("root");
+        if (rootNode == null) throw new UiException("Falta el nodo 'root'");
+        doc.root = parseNode(rootNode);
+        for (JsonValue child = root.child; child != null; child = child.next) {
+            if (!isKnownTopLevel(child.name)) doc.extra.put(child.name, child);
+        }
+        validate(doc.root, new HashSet<String>());
+        return doc;
+    }
+
+    private static boolean isKnownTopLevel(String name) {
+        return "version".equals(name) || "viewport".equals(name) || "skin".equals(name) || "root".equals(name);
+    }
+
+    private static UiNode parseNode(JsonValue v) {
+        if (!v.isObject()) throw new UiException("Cada nodo debe ser un objeto JSON");
+        UiNode node = new UiNode();
+        node.type = v.getString("type", null);
+        if (node.type == null) throw new UiException("Nodo sin 'type'");
+        node.id = v.getString("id", null);
+        if (node.id == null) throw new UiException("Nodo de tipo '" + node.type + "' sin 'id'");
+        JsonValue props = v.get("props");
+        if (props != null) {
+            if (!props.isObject()) throw new UiException("Las props de '" + node.id + "' deben ser un objeto");
+            for (JsonValue p = props.child; p != null; p = p.next) node.props.put(p.name, scalar(p, node.id));
+        }
+        JsonValue rows = v.get("rows");
+        if (rows != null) {
+            if (!rows.isArray()) throw new UiException("'rows' de '" + node.id + "' debe ser un array");
+            node.rows = new ArrayList<>();
+            for (JsonValue row = rows.child; row != null; row = row.next) {
+                if (!row.isArray()) throw new UiException("Cada fila de '" + node.id + "' debe ser un array");
+                java.util.List<UiNode> parsed = new ArrayList<>();
+                for (JsonValue item = row.child; item != null; item = item.next) parsed.add(parseNode(item));
+                node.rows.add(parsed);
+            }
+        }
+        JsonValue children = v.get("children");
+        if (children != null) {
+            if (!children.isArray()) throw new UiException("'children' de '" + node.id + "' debe ser un array");
+            node.children = new ArrayList<>();
+            for (JsonValue item = children.child; item != null; item = item.next) node.children.add(parseNode(item));
+        }
+        JsonValue cell = v.get("cell");
+        if (cell != null) {
+            if (!cell.isObject()) throw new UiException("'cell' de '" + node.id + "' debe ser un objeto");
+            node.cell = new LinkedHashMap<>();
+            for (JsonValue c = cell.child; c != null; c = c.next) node.cell.put(c.name, scalar(c, node.id));
+        }
+        for (JsonValue child = v.child; child != null; child = child.next) {
+            if (!isKnownNodeKey(child.name)) node.extra.put(child.name, child);
+        }
+        return node;
+    }
+
+    private static boolean isKnownNodeKey(String name) {
+        return "type".equals(name) || "id".equals(name) || "props".equals(name)
+                || "rows".equals(name) || "children".equals(name) || "cell".equals(name);
+    }
+
+    private static Object scalar(JsonValue v, String nodeId) {
+        if (v.isString()) return v.asString();
+        if (v.isNumber()) {
+            String raw = v.asString();
+            return raw.contains(".") || raw.contains("e") || raw.contains("E") ? (Object) v.asDouble() : v.asInt();
+        }
+        if (v.isBoolean()) return v.asBoolean();
+        if (v.isArray()) {
+            if (!"items".equals(v.name)) throw new UiException("Array no admitido en la prop '" + v.name + "' de '" + nodeId + "'");
+            String[] items = new String[v.size];
+            int i = 0;
+            for (JsonValue item = v.child; item != null; item = item.next) {
+                if (!item.isString()) throw new UiException("'items' de '" + nodeId + "' debe contener solo textos");
+                items[i++] = item.asString();
+            }
+            return items;
+        }
+        throw new UiException("Valor no admitido en '" + v.name + "' de '" + nodeId + "'");
+    }
+
+    private static void validate(UiNode node, Set<String> ids) {
+        WidgetDef def = WidgetRegistry.lookup(node.type);
+        if (def == null) throw new UiException("Tipo de widget desconocido: '" + node.type + "' (nodo '" + node.id + "')");
+        if (!ids.add(node.id)) throw new UiException("id duplicado: '" + node.id + "'");
+        if (node.rows != null && !"Table".equals(node.type))
+            throw new UiException("'rows' solo es válido en Table (nodo '" + node.id + "')");
+        if (node.children != null && "Table".equals(node.type))
+            throw new UiException("Table usa 'rows', no 'children' (nodo '" + node.id + "')");
+        int childCount = node.rows == null ? (node.children == null ? 0 : node.children.size())
+                : node.rows.stream().mapToInt(java.util.List::size).sum();
+        switch (def.childRule) {
+            case LEAF:
+                if (childCount > 0) throw new UiException("El widget hoja '" + node.type + "' no admite hijos (nodo '" + node.id + "')");
+                break;
+            case EXACTLY_1:
+                if (childCount != 1) throw new UiException("'" + node.type + "' admite exactamente 1 hijo (nodo '" + node.id + "')");
+                break;
+            case EXACTLY_2:
+                if (childCount != 2) throw new UiException("'" + node.type + "' admite exactamente 2 hijos (nodo '" + node.id + "')");
+                break;
+            default: break;
+        }
+        if (node.rows != null)
+            for (java.util.List<UiNode> row : node.rows) for (UiNode child : row) validate(child, ids);
+        if (node.children != null) for (UiNode child : node.children) validate(child, ids);
+    }
+
+    private UiParser() {}
+}

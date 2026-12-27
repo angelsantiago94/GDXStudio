@@ -39,11 +39,13 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
 
 ## Fases 1–2 — Runtime y editor mínimo
 
-- Fase 1: modelo árbol de nodos independiente de Scene2D, registro único de
-  widgets (propiedades/defaults/hijos permitidos/fábrica), serialización
-  `.ui.json` estable y versionada, `UiLoader`/`UiScreen`/`find`/`onReload`
-  (§7), `sample`. Tests: round-trip idéntico, archivos dañados, `id` duplicados,
-  recursos ausentes.
+- Fase 1: **hecha** (compilada, 11 tests en verde). Modelo árbol de nodos
+  independiente de Scene2D, registro único de widgets (propiedades/defaults/
+  hijos permitidos/fábrica), serialización `.ui.json` estable y versionada,
+  `UiLoader`/`UiScreen`/`find`/`onReload` (§7), `sample`. `enableHotReload`
+  queda como flag sin efecto hasta la fase 4. Tests: round-trip idempotente,
+  archivos dañados, `id` duplicados, defaults omitidos, campos desconocidos
+  conservados. Pendiente: ejecutar `sample` bajo Xvfb y validación en Fedora.
 - Fase 2: tool windows Paleta/Jerarquía/Inspector/Recursos/Consola, lienzo
   con selección, guardar atómico. RF-01…RF-08, RF-09, RF-17 (recuperación 60 s).
 

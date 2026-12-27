@@ -1,0 +1,79 @@
+package com.gdxstudio.runtime;
+
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Cell;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Punto de entrada del runtime: parsea y construye pantallas desde .ui.json. */
+public final class UiLoader {
+    public static UiDocument parse(FileHandle file) {
+        return UiParser.parse(file.readString());
+    }
+
+    public static UiScreen load(FileHandle file, Skin skin) {
+        return build(parse(file), skin);
+    }
+
+    public static UiScreen build(UiDocument doc, Skin skin) {
+        Map<String, Actor> byId = new LinkedHashMap<>();
+        BuildHelper helper = new BuildHelper() {
+            @Override
+            public Skin skin() {
+                return skin;
+            }
+
+            @Override
+            public Actor build(UiNode child) {
+                return buildNode(child, this, byId);
+            }
+        };
+        Actor root = buildNode(doc.root, helper, byId);
+        UiScreen screen = new UiScreen(root, byId);
+        screen.fireReload();
+        return screen;
+    }
+
+    private static Actor buildNode(UiNode node, BuildHelper helper, Map<String, Actor> byId) {
+        WidgetDef def = WidgetRegistry.lookup(node.type);
+        if (def == null) throw new UiException("Tipo de widget desconocido: '" + node.type + "'");
+        Actor actor = def.factory.create(node, helper);
+        for (Map.Entry<String, PropDef> e : def.props.entrySet()) {
+            if (node.props.containsKey(e.getKey()))
+                e.getValue().setter.accept(actor, node.props.get(e.getKey()));
+        }
+        if (node.props.containsKey("visible")) actor.setVisible((Boolean) node.props.get("visible"));
+        if (byId.put(node.id, actor) != null) throw new UiException("id duplicado: '" + node.id + "'");
+        return actor;
+    }
+
+    /** Aplica las propiedades de celda de un nodo hijo de Table. */
+    static void applyCell(Cell cell, Map<String, Object> cellProps) {
+        if (cell == null || cellProps == null) return;
+        for (Map.Entry<String, Object> e : cellProps.entrySet()) {
+            Object v = e.getValue();
+            switch (e.getKey()) {
+                case "width": cell.width(((Number) v).floatValue()); break;
+                case "height": cell.height(((Number) v).floatValue()); break;
+                case "pad": cell.pad(((Number) v).floatValue()); break;
+                case "padTop": cell.padTop(((Number) v).floatValue()); break;
+                case "padBottom": cell.padBottom(((Number) v).floatValue()); break;
+                case "padLeft": cell.padLeft(((Number) v).floatValue()); break;
+                case "padRight": cell.padRight(((Number) v).floatValue()); break;
+                case "expandX": if ((Boolean) v) cell.expandX(); break;
+                case "expandY": if ((Boolean) v) cell.expandY(); break;
+                case "fillX": if ((Boolean) v) cell.fillX(); break;
+                case "fillY": if ((Boolean) v) cell.fillY(); break;
+                case "align": cell.align(((Number) v).intValue()); break;
+                case "colspan": cell.colspan(((Number) v).intValue()); break;
+                default: throw new UiException("Propiedad de celda desconocida: '" + e.getKey() + "'");
+            }
+        }
+    }
+
+    private UiLoader() {}
+}

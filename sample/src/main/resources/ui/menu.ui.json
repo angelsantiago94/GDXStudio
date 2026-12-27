@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "viewport": { "type": "extend", "width": 1280, "height": 720 },
+  "skin": "ui/uiskin.json",
+  "root": {
+    "type": "Table",
+    "id": "root",
+    "props": { "fillParent": true },
+    "rows": [
+      [ { "type": "Label", "id": "title", "props": { "text": "Mi juego" },
+          "cell": { "padBottom": 32 } } ],
+      [ { "type": "TextButton", "id": "play", "props": { "text": "Jugar" },
+          "cell": { "width": 240, "height": 64 } } ]
+    ]
+  }
+}

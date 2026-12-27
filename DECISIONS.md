@@ -56,3 +56,11 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   `dependencies { intellijPlatform { intellijIdea(...) } }` de 2.20.1 es una
   extensión del `DependencyHandler`, no del bloque `intellijPlatform {}`.
   `SimpleToolWindowPanel` vive en `com.intellij.openapi.ui` en 2026.3.
+- **D-08 · Fase 1 (2026-12-27)**: parser con `JsonReader` de libGDX y
+  serializador propio (orden de claves fijo, 2 espacios, solo props
+  no-default). APIs verificadas en el jar 1.14.2: `Cell` es clase top-level
+  de Scene2D, no `Table.Cell`; `Slider`/`ProgressBar` usan `setRange`/
+  `setStepSize` en la fábrica (no hay `setMin`/`setMax`); `Window` no tiene
+  `setTitle` (se usa `getTitleLabel()`). `--release 8` solo en `compileJava`;
+  los tests usan el toolchain 25. `enableHotReload` guarda el flag sin
+  efecto hasta la fase 4.
