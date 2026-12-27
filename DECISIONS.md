@@ -20,7 +20,12 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   hosts-file vía `dig @1.1.1.1` para `-Djdk.net.hosts.file` de Gradle, y
   `curl --resolve host:443:<ip>` para peticiones sueltas. `web_search` no se
   arregla con esto (resuelve desde su propio backend).
-  Las pruebas gráficas aún no tienen Xvfb instalado; no validan Wayland/GPU.
+- **Xvfb sin sudo (2026-12-27)**: Mesa ya estaba instalado en el sistema
+    (`libgl1-mesa-dri`, `libglx-mesa0`); solo faltaba Xvfb. Descargados los
+    `.deb` sin root (`apt-cache depends` + `curl --resolve` con IPs de
+    `dig @1.1.1.1`) y extraídos en `~/opt/xvfb/root`. Verificado: Xvfb
+    1280×720×24 con GLX **llvmpipe** (OpenGL 4.6, software). Lanzador:
+    `~/opt/xvfb/run.sh <comando>` (DISPLAY=:99). No valida Wayland/GPU/escalado.
 - Gradle 9.9.2 y libGDX 1.14.2 ya están en la caché local de Gradle.
 
 ## Decisiones
