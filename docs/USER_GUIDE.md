@@ -549,5 +549,104 @@ Define `sdk.dir` en `local.properties` o `ANDROID_HOME` en el entorno.
 
 ---
 
+## 21. Ejemplos completos
+
+### 21.1 Menú principal con i18n, animaciones y flujo
+
+Objetivo: una pantalla `menu.ui.json` con título animado, botones en dos
+idiomas y navegación a `game` y `settings`.
+
+1. Crea la pantalla desde plantilla: abre `assets/ui/menu.ui.json` (ya
+   generado) o usa **Desde plantilla… → main-menu**.
+2. Edítala hasta este contenido:
+
+   ```json
+   {
+     "version": 3,
+     "viewport": { "type": "fit", "width": 1280, "height": 720 },
+     "i18n": {
+       "bundle": "ui",
+       "defaultLocale": "es",
+       "locales": {
+         "es": { "title": "MI JUEGO", "play": "Jugar", "settings": "Ajustes" },
+         "en": { "title": "MY GAME", "play": "Play", "settings": "Settings" }
+       }
+     },
+     "root": {
+       "type": "Table", "id": "root",
+       "props": { "fillParent": true },
+       "rows": [
+         [ { "type": "Label", "id": "title", "props": { "text": "@title" },
+             "animations": [
+               { "type": "fadeIn", "duration": 0.6 },
+               { "type": "moveBy", "duration": 0.8, "delay": 0.1,
+                 "params": { "dx": 0, "dy": -24 } }
+             ] } ],
+         [ { "type": "TextButton", "id": "btnPlay",
+             "props": { "text": "@play", "goto": "game" } } ],
+         [ { "type": "TextButton", "id": "btnSettings",
+             "props": { "text": "@settings", "goto": "settings" } } ]
+       ]
+     }
+   }
+   ```
+
+3. Comprueba en el editor: cambia el desplegable **Idioma** a `en` (los
+   textos deben cambiar al instante) y pulsa **▶ Animaciones** (el título
+   aparece desvaneciéndose y bajando).
+4. Pulsa **Mapa de flujo**: debe mostrar `menu → game` y `menu → settings`
+   en azul (si `game.ui.json` o `settings.ui.json` no existen, en rojo).
+5. En el juego, interpreta `goto` en el listener de los botones para cambiar
+   de pantalla.
+
+### 21.2 Pantalla de ajustes con datos de prueba y revisión
+
+Objetivo: una pantalla `settings.ui.json` con sliders y checkbox, verificada
+con datos de prueba y la revisión de interfaz.
+
+1. **Desde plantilla… → settings** y añade dos `Slider` (volumen, música) y
+   un `CheckBox` (vibración).
+2. Activa **Datos de prueba**: las listas y textos se rellenan con contenido
+   largo solo en la vista previa; el JSON no cambia.
+3. Ejecuta **Revisar interfaz**: si algún botón mide menos de 44 px o un
+   texto largo no tiene ancho, la consola lo reporta.
+4. Genera capturas: **Capturas en lote** con resoluciones 1280×720 y
+   720×1280 y locales `es` y `en` → cuatro PNG en `captures/`.
+5. Compara una captura con la referencia: **Prueba visual** (tolerancia 1%).
+
+### 21.3 Publicar un APK de release firmado
+
+1. **Tools → GdxStudio → Configurar firma…**: ruta del keystore y alias
+   (las contraseñas quedan en el PasswordSafe de IDEA).
+2. **Tools → GdxStudio → APK de release**: el plugin inyecta las credenciales
+   solo en el proceso Gradle y genera `android/build/outputs/apk/release/`.
+3. Sin configurar la firma, el mismo comando compila sin firmar (útil para
+   comprobar que el build no depende de credenciales).
+
+### 21.4 Widget propio en el juego
+
+1. En `assets/gdxstudio/widgets.json`, declara el tipo:
+
+   ```json
+   { "types": ["BarraVida"] }
+   ```
+
+2. En una pantalla, úsalo como cualquier widget:
+
+   ```json
+   { "type": "BarraVida", "id": "vida", "props": { "value": 80 } }
+   ```
+
+   La vista previa lo muestra como marcador `[BarraVida]`; el editor lo
+   acepta porque está declarado.
+3. En el juego, regístralo antes de cargar pantallas:
+
+   ```java
+   WidgetRegistry.register(new WidgetDef("BarraVida", ChildRule.LEAF,
+       (node, h) -> new BarraVida(h.skin())));
+   ```
+
+---
+
 *Documentación generada a partir del código en `master`. Versiones y
 comportamientos verificados con `./gradlew build` (67 tests en verde).*
