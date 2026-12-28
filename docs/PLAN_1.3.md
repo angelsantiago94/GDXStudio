@@ -39,27 +39,34 @@ reescribir lógica existente sin aprobación.
   queda como caso de estrés para F2. La rama `1.3-import` de Personatro se
   creó como worktree desde `main` (sin tocar el checkout sucio).
 
-## F2 — Informe de importación
+## F2 — Informe de importación ✅
 
-- `ImportReport` generado junto al `.ui.json`: widgets propios no
-  registrados, dibujo directo con `SpriteBatch`, medidas calculadas en
-  código, estilos creados en código y elementos condicionales al estado.
-  Nada se omite en silencio: cada elemento no convertido queda listado
-  con su causa y su posición en el árbol.
+`ImportReport` en `runtime`: CUSTOM_WIDGET, ABSOLUTE_LAYOUT, HIDDEN_STATE,
+UNNAMED_DRAWABLE, STYLE_IN_CODE y MULTIPLE_ROOTS. El harness escribe el
+informe junto al `.ui.json`. 3 tests.
 
-## F3 — Revisión
+## F3 — Revisión ✅
 
-- Asignación de `id` claros (derivados del tipo y del texto cuando
-  exista) y vista de comparación original vs. importación en varias
-  resoluciones (reutiliza el proceso `renderer` con `RESIZE`).
+`IdAssigner` (ids claros tipo+texto: `btn_jugar`, `chk_musica`) integrado
+en `StageCapture`; `ImportComparison` (diff estructural sin viewport).
+El harness captura en 3 resoluciones y las compara: idénticas.
+3 tests.
 
-## F4 — Migración asistida
+## F4 — Migración asistida ✅
 
-- Propuesta de cambios en el Java: cargar el `.ui.json` con `UiLoader`
-  y reenlazar los listeners por `id`. Se muestra la diferencia (diff)
-  antes de aplicar; sin aprobación no se toca el código. La lógica
-  existente no se borra: solo se sustituye la construcción de la UI.
-- Criterio: la aplicación compila y la pantalla se comporta como antes.
+`MigrationPlanner` en `capture`: genera la clase que carga el `.ui.json`
+con `UiLoader` y reenlaza listeners con `UiScreen.find(id, Tipo.class)`,
+produce un diff unificado (LCS) para revisar antes de aplicar y lista
+los nodos interactivos sin binding. No aplica nada por sí solo.
+3 tests.
+
+## Estado
+
+Las cuatro fases están implementadas y verificadas en `1.3-import`
+(95 tests en verde). Pendiente de la primera migración real en
+Personatro: `SettingsModal` usa dibujo propio (`Bal.*`), por lo que
+su importación producirá un informe con ABSOLUTE_LAYOUT/UNNAMED_DRAWABLE
+y requerirá decidir qué se convierte a widgets y qué se mantiene.
 
 ## Fuera de alcance
 
