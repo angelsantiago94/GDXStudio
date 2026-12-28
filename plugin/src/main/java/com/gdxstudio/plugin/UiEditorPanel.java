@@ -146,7 +146,7 @@ public final class UiEditorPanel extends JPanel {
         remove(right);
         add(bottom, BorderLayout.CENTER);
 
-        sendTimer = new javax.swing.Timer(150, e -> canvas.sendLoad(UiSerializer.serialize(state.document())));
+        sendTimer = new javax.swing.Timer(150, e -> canvas.sendLoad(UiSerializer.serialize(state.document()), file.getName()));
         sendTimer.setRepeats(false);
         state.addListener(new EditorState.Listener() {
             @Override public void onDocumentChanged() {
@@ -169,7 +169,7 @@ public final class UiEditorPanel extends JPanel {
         hierarchy.refresh();
         inspector.refresh();
         resources.refresh();
-        canvas.sendLoad(UiSerializer.serialize(state.document()));
+        canvas.sendLoad(UiSerializer.serialize(state.document()), file.getName());
         canvas.setPaletteDropHandler((type, point) -> {
             pendingPaletteDrop = type;
             canvas.sendMouseAt(point.x, point.y, true);
@@ -185,7 +185,7 @@ public final class UiEditorPanel extends JPanel {
         AssetWatcher watcher = new AssetWatcher(assets, changed ->
                 javax.swing.SwingUtilities.invokeLater(() -> {
                     console.log("Asset cambiado: " + changed.getFileName() + " — vista previa actualizada");
-                    canvas.sendLoad(UiSerializer.serialize(state.document()));
+                    canvas.sendLoad(UiSerializer.serialize(state.document()), file.getName());
                 }));
         watcher.start();
     }

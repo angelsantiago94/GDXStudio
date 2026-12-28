@@ -55,14 +55,21 @@ public final class UiLoader {
     private static Actor buildNode(UiNode node, BuildHelper helper, Map<String, Actor> byId) {
         WidgetDef def = WidgetRegistry.lookup(node.type);
         if (def == null) throw new UiException("Tipo de widget desconocido: '" + node.type + "'");
-        Actor actor = def.factory.create(node, helper);
-        for (Map.Entry<String, PropDef> e : def.props.entrySet()) {
-            if (node.props.containsKey(e.getKey()))
-                e.getValue().setter.accept(actor, node.props.get(e.getKey()));
+        try {
+            Actor actor = def.factory.create(node, helper);
+            for (Map.Entry<String, PropDef> e : def.props.entrySet()) {
+                if (node.props.containsKey(e.getKey()))
+                    e.getValue().setter.accept(actor, node.props.get(e.getKey()));
+            }
+            if (node.props.containsKey("visible")) actor.setVisible((Boolean) node.props.get("visible"));
+            if (byId.put(node.id, actor) != null) throw new UiException("id duplicado: '" + node.id + "'");
+            return actor;
+        } catch (UiException e) {
+            if (e.getMessage().startsWith("nodo '")) throw e;
+            throw new UiException("nodo '" + node.id + "' (tipo '" + node.type + "'): " + e.getMessage(), e);
+        } catch (RuntimeException e) {
+            throw new UiException("nodo '" + node.id + "' (tipo '" + node.type + "'): " + e.getMessage(), e);
         }
-        if (node.props.containsKey("visible")) actor.setVisible((Boolean) node.props.get("visible"));
-        if (byId.put(node.id, actor) != null) throw new UiException("id duplicado: '" + node.id + "'");
-        return actor;
     }
 
     /** Aplica las propiedades de celda de un nodo hijo de Table. */

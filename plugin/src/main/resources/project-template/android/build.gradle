@@ -31,6 +31,21 @@ android {
             minifyEnabled false
         }
     }
+
+    // Firma solo si las variables de entorno están definidas (nunca se
+    // guardan contraseñas en archivos del proyecto).
+    if (System.getenv('GDX_KEYSTORE') && System.getenv('GDX_STORE_PASSWORD')
+            && System.getenv('GDX_KEY_ALIAS') && System.getenv('GDX_KEY_PASSWORD')) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('GDX_KEYSTORE'))
+                storePassword System.getenv('GDX_STORE_PASSWORD')
+                keyAlias System.getenv('GDX_KEY_ALIAS')
+                keyPassword System.getenv('GDX_KEY_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
+    }
 }
 
 configurations { natives }

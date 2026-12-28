@@ -34,6 +34,7 @@ public final class ProjectGenerator {
         writeJava(root.resolve("android/src/main/java").resolve(packagePath).resolve("AndroidLauncher.java"),
                 readResource("project-template/android/src/main/java/AndroidLauncher.java"), values);
 
+        write(root.resolve(".gitignore"), readResource("project-template/gitignore"), values);
         copyWrapper(root);
         copyRuntimeSources(root);
         copyFont(root);

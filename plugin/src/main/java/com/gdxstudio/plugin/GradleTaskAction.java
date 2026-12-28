@@ -33,10 +33,11 @@ public abstract class GradleTaskAction extends AnAction {
         }
         Thread worker = new Thread(() -> {
             try {
-                Process process = new ProcessBuilder("./gradlew", task, "--no-daemon")
+                ProcessBuilder builder = new ProcessBuilder("./gradlew", task, "--no-daemon")
                         .directory(root.toFile())
-                        .redirectErrorStream(true)
-                        .start();
+                        .redirectErrorStream(true);
+                builder.environment().putAll(SigningStore.environment(root));
+                Process process = builder.start();
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(process.getInputStream()))) {
                     while (reader.readLine() != null) {

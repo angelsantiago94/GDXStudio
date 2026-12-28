@@ -24,6 +24,8 @@ import java.util.function.Consumer;
  * del renderer mediante {@code onEvent}.
  */
 public class RendererClient extends JPanel {
+    /** Versión del protocolo plugin↔renderer; debe coincidir con RendererMain. */
+    public static final int PROTOCOL_VERSION = 1;
     private final JLabel status = new JLabel("Renderer: parado");
     private final JPanel canvas = new JPanel() {
         @Override
@@ -83,12 +85,13 @@ public class RendererClient extends JPanel {
         executor.execute(this::startRenderer);
     }
 
-    public void sendLoad(String json) {
+    public void sendLoad(String json, String fileName) {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         synchronized (this) {
             if (rawOut == null) return;
             try {
-                rawOut.write(("LOAD " + bytes.length + "\n").getBytes(StandardCharsets.UTF_8));
+                String header = "LOAD " + bytes.length + (fileName == null ? "" : " " + fileName) + "\n";
+                rawOut.write(header.getBytes(StandardCharsets.UTF_8));
                 rawOut.write(bytes);
                 rawOut.flush();
             } catch (IOException ignored) {
@@ -193,7 +196,9 @@ public class RendererClient extends JPanel {
             rawOut = socket.getOutputStream();
             out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(rawOut)));
             status.setText("Renderer: en marcha (puerto " + port + ")");
+            Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown, "renderer-shutdown"));
             new Thread(() -> readMessages(socket), "renderer-messages").start();
+            send("HELLO " + PROTOCOL_VERSION);
             send("RESIZE " + Math.max(canvas.getWidth(), 640) + " " + Math.max(canvas.getHeight(), 360));
         } catch (Exception e) {
             status.setText("Renderer: error — " + e.getMessage());
@@ -223,6 +228,18 @@ public class RendererClient extends JPanel {
                     byte[] bytes = new byte[len];
                     in.readFully(bytes);
                     String event = new String(bytes, StandardCharsets.UTF_8);
+                    if (event.startsWith("HELLO ")) {
+                        int version = Integer.parseInt(event.substring(6).trim());
+                        if (version != PROTOCOL_VERSION)
+                            SwingUtilities.invokeLater(() -> status.setText(
+                                    "Renderer: versión de protocolo incompatible (" + version + " != " + PROTOCOL_VERSION + ")"));
+                        continue;
+                    }
+                    if (event.startsWith("PROTOCOL_MISMATCH")) {
+                        SwingUtilities.invokeLater(() -> status.setText("Renderer: " + event));
+                        shutdown();
+                        continue;
+                    }
                     SwingUtilities.invokeLater(() -> onEvent.accept(event));
                 }
             }
@@ -242,8 +259,21 @@ public class RendererClient extends JPanel {
     }
 
     public void shutdown() {
-        send("SHUTDOWN");
-        if (process != null) process.destroy();
+        try {
+            send("SHUTDOWN");
+        } catch (Exception ignored) {
+            // El socket puede ya estar cerrado.
+        }
+        if (process != null && process.isAlive()) {
+            process.destroy();
+            try {
+                if (!process.waitFor(2, java.util.concurrent.TimeUnit.SECONDS))
+                    process.destroyForcibly();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                process.destroyForcibly();
+            }
+        }
         executor.shutdownNow();
     }
 }

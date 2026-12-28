@@ -53,6 +53,9 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * byte 2 = evento (int len, UTF-8: SELECT &lt;id&gt; | ERROR &lt;msg&gt;).
  */
 public class RendererMain implements ApplicationListener {
+    /** Versión del protocolo plugin↔renderer; debe coincidir con RendererClient. */
+    public static final int PROTOCOL_VERSION = 1;
+
     static final int BASE_W = 1280, BASE_H = 720;
     private static final long FRAME_INTERVAL_MS = 33;
 
@@ -81,7 +84,10 @@ public class RendererMain implements ApplicationListener {
                 String line;
                 while (!shutdown && (line = readLine(in)) != null) {
                     if (line.startsWith("LOAD ")) {
-                        int n = Integer.parseInt(line.substring(5).trim());
+                        String rest = line.substring(5).trim();
+                        int space = rest.indexOf(' ');
+                        int n = Integer.parseInt(space < 0 ? rest : rest.substring(0, space));
+                        if (space >= 0) currentFile = rest.substring(space + 1).trim();
                         byte[] bytes = new byte[n];
                         in.readFully(bytes);
                         pendingLoad = new String(bytes, StandardCharsets.UTF_8);
@@ -123,7 +129,7 @@ public class RendererMain implements ApplicationListener {
             System.err.println("Uso: RendererMain --port-file <f> --font <ttf> [--width W --height H]");
             System.exit(2);
         }
-        try (ServerSocket server = new ServerSocket(0)) {
+        try (ServerSocket server = new ServerSocket(0, 50, java.net.InetAddress.getLoopbackAddress())) {
             Files.writeString(Path.of(portFile), String.valueOf(server.getLocalPort()));
             Socket client = server.accept();
             Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
@@ -185,6 +191,9 @@ public class RendererMain implements ApplicationListener {
         try { socket.close(); } catch (IOException ignored) {}
     }
 
+    private String currentFile;
+    private Label warningBanner;
+
     private void applyLoad(String json) {
         try {
             UiDocument doc = UiParser.parse(json);
@@ -196,11 +205,24 @@ public class RendererMain implements ApplicationListener {
             stage.clear();
             stage.addActor(built.root());
             screen = built;
+            warningBanner = null;
             applyZoom();
         } catch (UiException e) {
-            // Se conserva la última versión válida (§7).
-            sendEvent("ERROR " + e.getMessage());
+            // Se conserva la última versión válida (§7) y se marca el error.
+            String message = (currentFile == null ? "" : currentFile + ": ") + e.getMessage();
+            showWarningBanner(message);
+            sendEvent("ERROR " + message);
         }
+    }
+
+    private void showWarningBanner(String message) {
+        if (warningBanner != null) warningBanner.remove();
+        Label label = new Label("⚠ " + message, skin, "default");
+        label.setColor(com.badlogic.gdx.graphics.Color.RED);
+        label.setPosition(8, worldH - 24);
+        label.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
+        stage.addActor(label);
+        warningBanner = label;
     }
 
     private Viewport newViewport(String type, int w, int h) {
@@ -267,6 +289,16 @@ public class RendererMain implements ApplicationListener {
                     case "TESTMODE" -> testMode = p.length > 1 && Boolean.parseBoolean(p[1]);
                     case "DEBUGLINES" -> stage.setDebugAll(p.length > 1 && Boolean.parseBoolean(p[1]));
                     case "SHUTDOWN" -> { shutdown = true; Gdx.app.exit(); }
+                    case "HELLO" -> {
+                        int version = p.length > 1 ? Integer.parseInt(p[1]) : -1;
+                        if (version != PROTOCOL_VERSION) {
+                            sendEvent("PROTOCOL_MISMATCH " + version + " != " + PROTOCOL_VERSION);
+                            shutdown = true;
+                            Gdx.app.exit();
+                        } else {
+                            sendEvent("HELLO " + PROTOCOL_VERSION);
+                        }
+                    }
                     default -> { /* ignorado */ }
                 }
             } catch (Exception ignored) {
