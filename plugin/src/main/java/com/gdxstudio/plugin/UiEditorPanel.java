@@ -6,6 +6,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.gdxstudio.runtime.UiNode;
 import com.gdxstudio.runtime.UiSerializer;
 
 import javax.swing.*;
@@ -59,6 +60,9 @@ public final class UiEditorPanel extends JPanel {
         }));
         toolbar.add(new JButton(new AbstractAction("Exportar a Java") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { exportToJava(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Renombrar id…") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { renameId(); }
         }));
         toolbar.addSeparator();
         toolbar.add(new JButton(new AbstractAction("Deshacer") {
@@ -210,6 +214,31 @@ public final class UiEditorPanel extends JPanel {
             console.log("Clase generada: " + target);
         } catch (Exception ex) {
             console.log("Exportar: " + ex.getMessage());
+        }
+    }
+
+    private void renameId() {
+        UiNode node = state.selectedNode();
+        if (node == null || node.id == null) {
+            console.log("Renombrar id: selecciona un nodo con id");
+            return;
+        }
+        String newId = javax.swing.JOptionPane.showInputDialog(this,
+                "Nuevo id para «" + node.id + "»:", node.id);
+        if (newId == null || newId.isBlank() || newId.equals(node.id)) return;
+        try {
+            Path root = Path.of(file.getPath()).getParent();
+            while (root != null && !java.nio.file.Files.exists(root.resolve("settings.gradle")))
+                root = root.getParent();
+            if (root == null) {
+                console.log("Renombrar id: no se encontró la raíz del proyecto");
+                return;
+            }
+            java.util.List<Path> changed = IdRenamer.rename(root, node.id, newId);
+            console.log("Id renombrado: " + node.id + " -> " + newId + " en " + changed.size() + " ficheros");
+            state.reload();
+        } catch (Exception ex) {
+            console.log("Renombrar id: " + ex.getMessage());
         }
     }
 

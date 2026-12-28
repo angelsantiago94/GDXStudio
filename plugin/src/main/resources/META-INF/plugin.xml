@@ -19,6 +19,30 @@
                 description="Crea una configuración de ejecución Java para el lanzador lwjgl3">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
+        <action id="com.gdxstudio.plugin.NewTemplate"
+                class="com.gdxstudio.plugin.NewTemplateAction"
+                text="Nueva plantilla (ApplicationListener / Screen / Actor)…"
+                description="Genera un fichero Java desde una plantilla GdxStudio">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="com.gdxstudio.plugin.InstallAndroidDebug"
+                class="com.gdxstudio.plugin.GradleTaskAction$InstallAndroidDebug"
+                text="Instalar APK de depuración en Android"
+                description="Ejecuta :android:installDebug en el dispositivo conectado">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="com.gdxstudio.plugin.PackageDesktop"
+                class="com.gdxstudio.plugin.GradleTaskAction$PackageDesktop"
+                text="Empaquetar distribución de escritorio"
+                description="Ejecuta :lwjgl3:distZip">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="com.gdxstudio.plugin.BuildReleaseApk"
+                class="com.gdxstudio.plugin.GradleTaskAction$BuildReleaseApk"
+                text="Generar APK de release"
+                description="Ejecuta :android:assembleRelease">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
     </actions>
     <extensions defaultExtensionNs="com.intellij">
         <fileEditorProvider implementation="com.gdxstudio.plugin.UiEditorProvider"/>

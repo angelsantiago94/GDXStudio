@@ -49,6 +49,12 @@ public final class EditorState {
         recoveryTimer.start();
     }
 
+    /** Recarga el documento desde el disco (tras ediciones externas). */
+    public void reload() {
+        load();
+        fireDocumentChanged();
+    }
+
     public void addListener(Listener listener) {
         listeners.add(listener);
     }

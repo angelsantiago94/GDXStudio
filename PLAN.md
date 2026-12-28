@@ -82,6 +82,11 @@ El código no depende de rutas ni paquetes de Ubuntu (entorno Fedora 45).
   (instalar/depurar, APK/AAB firmado), exportación a Java generada, ZIP
   instalable + script de comprobación de dependencias. RF-23…RF-25, RF-27,
   RF-28.
+  ✅ Cerrada: `IdIndex`/`IdRenamer` con tests (renombrado en .ui.json y
+  `find("id")` Java), plantillas ApplicationListener/Screen/Actor,
+  acciones de Gradle (`:android:installDebug`, `:lwjgl3:distZip`,
+  `:android:assembleRelease`), ZIP `plugin-0.1.0.zip` verificado y
+  `scripts/check-deps.sh`. 43 tests en verde.
 
 ## Definición de terminado (por fase)
 
