@@ -49,6 +49,12 @@
                 description="Guarda las contraseñas del keystore en el almacén de credenciales de IDEA">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
+        <action id="com.gdxstudio.plugin.NewMap"
+                class="com.gdxstudio.plugin.map.NewMapAction"
+                text="Nuevo mapa…"
+                description="Crea un mapa .tmx ortogonal vacío">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
         <action id="com.gdxstudio.plugin.BatchCaptures"
                 class="com.gdxstudio.plugin.BatchCapturesAction"
                 text="Capturas en lote…"
@@ -64,5 +70,6 @@
     </actions>
     <extensions defaultExtensionNs="com.intellij">
         <fileEditorProvider implementation="com.gdxstudio.plugin.UiEditorProvider"/>
+        <fileEditorProvider implementation="com.gdxstudio.plugin.map.TmxEditorProvider"/>
     </extensions>
 </idea-plugin>
