@@ -212,6 +212,9 @@ La lista anterior es del equipo de destino, con Fedora 45. Hermes desarrolla en 
 | 4. Tiempo real | Recarga de recursos y en el juego | Guardar actualiza el juego abierto |
 | 5. Flujo completo | Asistente, ejecución, depuración, assets | De proyecto nuevo a juego depurándose sin salir del IDE |
 | 6. Cierre | Integración con código, Android, exportación, empaquetado | El APK se instala en un dispositivo y el plugin se instala en un IDEA limpio |
+| 1.2-1. Editor de mapas | Editor `.tmx` ortogonal sin pérdidas (DOM), herramientas, autotiles | Un mapa creado aquí se abre en Tiled y viceversa sin pérdidas |
+| 1.2-2. Mundo y eventos | `rpg-runtime`: rejilla, eventos, diálogos con condiciones, probar desde el mapa | Dos mapas conectados, NPC que entrega un objeto una sola vez, puerta con requisito |
+| 1.2-3. Datos y combate | `RpgTables` con validación, `Battle` por turnos, `SaveData` con versión, ejemplo pueblo+ruta | Juego de ejemplo jugable de principio a fin |
 
 La fase 0 es eliminatoria: si la vista previa por proceso aparte no alcanza fluidez suficiente, detente y propón una alternativa.
 

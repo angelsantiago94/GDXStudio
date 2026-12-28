@@ -646,7 +646,93 @@ con datos de prueba y la revisión de interfaz.
        (node, h) -> new BarraVida(h.skin())));
    ```
 
+## 22. Editor de mapas (`.tmx`, 1.2 Fase 1)
+
+Los mapas se guardan en formato **`.tmx` de Tiled** (solo ortogonales): un
+mapa creado en GdxStudio se abre en Tiled y en el juego, y un mapa creado en
+Tiled se abre y se guarda sin pérdidas — el editor conserva los datos que no
+entiende (propiedades, capas extra, formatos de datos no CSV).
+
+- **Crear un mapa**: acción *Nuevo mapa…* (tamaño en tiles y tamaño de
+  tile configurables). Al abrir un `.tmx`, aparece el editor de mapas.
+- **Herramientas**: pincel, borrador, relleno, rectángulo, selección
+  (copiar/pegar entre capas). La capa activa se elige en la lista de capas;
+  se pueden ocultar, bloquear y reordenar capas.
+- **Autotiles**: al pintar un tile marcado como autotile, el editor elige la
+  variante según la máscara de vecinos (4 bits) usando el autotile del
+  tileset.
+- **Deshacer/rehacer** integrado en IDEA (Ctrl+Z / Ctrl+Y), como en el resto
+  del IDE.
+
+## 23. Mundo y eventos (1.2 Fase 2)
+
+Los eventos son **objetos del mapa** con propiedades:
+
+| Tipo | Propiedades | Efecto al interactuar |
+| --- | --- | --- |
+| `npc` | `dialog`, `once` | Muestra el diálogo indicado (una sola vez si `once=1`) |
+| `door` | `targetMap`, `targetX`, `targetY`, `requires` | Teletransporta; si `requires` es un objeto, la puerta está cerrada sin él |
+| `chest` | `item`, `once` | Da el objeto (una sola vez si `once=1`) |
+| `spawn` | — | Punto de aparición |
+
+- **Conexiones**: el editor lista las puertas de un mapa y avisa si un
+  destino (`targetMap`) no existe.
+- **Editor de diálogos**: acción *Editar diálogos* sobre un mapa. Formato
+  JSON con líneas (`speaker`, `text` — el texto puede ser una clave `@i18n`)
+  y opciones con `condition` (`has:<item>`, `not:has:<item>`) y `goto`.
+- **Motor** (`rpg-runtime`, módulo opcional): `RpgEngine` mueve al jugador
+  por casillas con colisiones (tiles con propiedad `blocked`), ordena el
+  dibujo por Y (`RpgRenderer`) y resuelve los eventos contra `GameState`
+  (variables e inventario).
+- **Probar desde un punto**: acción *Probar desde el mapa…* escribe
+  `assets/rpg/start.json` con el mapa y la casilla elegidos y lanza
+  `:lwjgl3:run`.
+
+## 24. Datos y combate (1.2 Fase 3)
+
+Las tablas del juego viven en un JSON (p. ej. `assets/rpg/tables.json`) y se
+cargan con `RpgTables.load(...)`:
+
+```json
+{
+  "items": [ { "id": "espada", "kind": "weapon", "power": 5 } ],
+  "skills": [ { "id": "tajo", "power": 15 } ],
+  "enemies": [ { "id": "slime", "level": 1, "hp": 12, "atk": 4, "def": 1,
+                 "exp": 100, "skills": ["tajo"] } ],
+  "characters": [ { "id": "heroe", "level": 1, "hp": 30, "atk": 10, "def": 3,
+                    "skills": ["tajo"], "weapon": "espada", "armor": "escudo" } ],
+  "zones": [ { "id": "ruta1", "map": "ruta1", "enemies": ["slime"] } ]
+}
+```
+
+`tables.validate()` devuelve las referencias rotas entre tablas (habilidad,
+arma, armadura o enemigo inexistentes) — vacío significa válido.
+
+- **Personajes**: `Character` suma el `power` de su arma (ataque) y de su
+  armadura (defensa); la experiencia sube de nivel al alcanzar `nivel × 100`.
+- **Combate por turnos**: `Battle` (ampliable desde Java) resuelve ataque,
+  habilidad y huida (50 %); al ganar reparte la experiencia de los enemigos.
+- **Guardado**: `SaveData.capture(state, party, map, x, y)` genera un JSON
+  con `version` del formato, posición, variables, inventario y party;
+  `fromJson` rechaza versiones distintas a la actual.
+
+El ejemplo completo está en `plugin/src/main/resources/templates/rpg/`
+(pueblo + ruta, anciano, cofre y plantilla `RpgGame.java`).
+
+### 24.1 Ejemplo: pueblo y ruta con combate
+
+1. Crea dos mapas (`pueblo`, `ruta1`) y una puerta en cada uno apuntando al
+   otro con `targetX`/`targetY` de llegada.
+2. Coloca un NPC con `dialog: anciano` y un cofre con `item: pocion`.
+3. Define el diálogo del anciano con una opción condicionada
+   `not:has:llave` que entrega la llave.
+4. Copia `templates/rpg/tables.json` a `assets/rpg/` y valida con
+   `RpgTables.load(...).validate()` antes de jugar.
+5. Pulsa **Probar desde el mapa…**, elige el pueblo y juega: habla con el
+   anciano, abre el cofre y cruza a la ruta; el combate con el slime se
+   resuelve con `Battle` y sube de nivel al ganar.
+
 ---
 
 *Documentación generada a partir del código en `master`. Versiones y
-comportamientos verificados con `./gradlew build` (67 tests en verde).*
+comportamientos verificados con `./gradlew build` (83 tests en verde).*

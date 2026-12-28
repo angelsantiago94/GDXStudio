@@ -10,9 +10,8 @@ depurador ni Git.
 - Decisiones y entorno: [`DECISIONS.md`](DECISIONS.md)
 - Versiones fijadas: [`gradle/libs.versions.toml`](gradle/libs.versions.toml)
 
-Estado: fases 0–2 compiladas y validadas bajo Xvfb (canal renderer,
-runtime con 11 tests, editor `.ui.json` con 8 tests de plugin); pendiente
-de validación en Fedora 45 e IDEA real.
+Estado: fases 0–6 y la 1.2 (mapas y RPG, fases 1–3) compiladas y validadas
+con 83 tests en verde; pendiente de validación en Fedora 45 e IDEA real.
 
 ## Desarrollo
 
