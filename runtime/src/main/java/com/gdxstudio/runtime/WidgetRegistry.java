@@ -72,8 +72,11 @@ public final class WidgetRegistry {
             return c;
         }));
 
-        def(new WidgetDef("ScrollPane", ChildRule.EXACTLY_1, (node, h) ->
-                new ScrollPane(h.build(node.children.get(0)), h.skin())));
+        def(new WidgetDef("ScrollPane", ChildRule.EXACTLY_1, (node, h) -> {
+            ScrollPane pane = new ScrollPane(h.build(node.children.get(0)), h.skin());
+            pane.layout(); // primer layout explícito (mismo patrón que FusionScreen)
+            return pane;
+        }));
 
         def(new WidgetDef("SplitPane", ChildRule.EXACTLY_2, (node, h) -> {
             boolean vertical = node.props.containsKey("vertical")
