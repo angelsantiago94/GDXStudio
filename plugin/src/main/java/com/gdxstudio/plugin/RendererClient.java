@@ -124,6 +124,10 @@ public class RendererClient extends JPanel {
         send("CAPTURE " + path);
     }
 
+    public void setProfiling(boolean enabled) {
+        send("PROFILE " + enabled);
+    }
+
     public void sendMouseAt(int x, int y, boolean pressed) {
         send("MOUSE " + x + " " + y + " 1 " + (pressed ? 1 : 0) + " " + canvas.getWidth() + " " + canvas.getHeight());
     }
@@ -258,6 +262,10 @@ public class RendererClient extends JPanel {
                     if (event.startsWith("PROTOCOL_MISMATCH")) {
                         SwingUtilities.invokeLater(() -> status.setText("Renderer: " + event));
                         shutdown();
+                        continue;
+                    }
+                    if (event.startsWith("STATS ")) {
+                        SwingUtilities.invokeLater(() -> status.setText("Renderer: " + event.substring(6)));
                         continue;
                     }
                     SwingUtilities.invokeLater(() -> onEvent.accept(event));

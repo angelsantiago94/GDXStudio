@@ -178,6 +178,15 @@ public class RendererMain implements ApplicationListener {
             captureFrame(pendingCapture);
             pendingCapture = null;
         }
+        if (profiling && System.currentTimeMillis() - lastStatsSent >= 500) {
+            lastStatsSent = System.currentTimeMillis();
+            if (profiler != null) {
+                sendEvent("STATS drawCalls=" + profiler.getDrawCalls()
+                        + " textureBindings=" + profiler.getTextureBindings()
+                        + " shaderSwitches=" + profiler.getShaderSwitches());
+                profiler.reset();
+            }
+        }
         long now = System.currentTimeMillis();
         if (now - lastFrameSent >= FRAME_INTERVAL_MS) {
             lastFrameSent = now;
@@ -203,6 +212,9 @@ public class RendererMain implements ApplicationListener {
     private String lastJson;
     private boolean showSafeArea;
     private boolean testData;
+    private boolean profiling;
+    private com.badlogic.gdx.graphics.profiling.GLProfiler profiler;
+    private long lastStatsSent;
     private String pendingCapture;
 
     /** Superpone muesca e indicador inferior de un dispositivo de ejemplo (C1). */
@@ -332,6 +344,10 @@ public class RendererMain implements ApplicationListener {
                     case "SAFEAREA" -> showSafeArea = p.length > 1 && Boolean.parseBoolean(p[1]);
                     case "TESTDATA" -> { testData = p.length > 1 && Boolean.parseBoolean(p[1]); if (lastJson != null) applyLoad(lastJson); }
                     case "CAPTURE" -> pendingCapture = p.length > 1 ? p[1] : null;
+                    case "PROFILE" -> {
+                        profiling = p.length > 1 && Boolean.parseBoolean(p[1]);
+                        profiler = profiling ? new com.badlogic.gdx.graphics.profiling.GLProfiler(Gdx.graphics) : null;
+                    }
                     case "ZOOM" -> { zoom = Double.parseDouble(p[1]); applyZoom(); }
                     case "SELECT" -> selectedId = p.length > 1 ? p[1] : null;
                     case "TESTMODE" -> testMode = p.length > 1 && Boolean.parseBoolean(p[1]);

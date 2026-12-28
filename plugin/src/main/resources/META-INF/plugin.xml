@@ -55,6 +55,12 @@
                 description="Exporta PNG de cada pantalla por resolución e idioma">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
+        <action id="com.gdxstudio.plugin.VisualTests"
+                class="com.gdxstudio.plugin.VisualTestAction"
+                text="Pruebas visuales…"
+                description="Compara las capturas actuales con una carpeta de referencias">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
     </actions>
     <extensions defaultExtensionNs="com.intellij">
         <fileEditorProvider implementation="com.gdxstudio.plugin.UiEditorProvider"/>

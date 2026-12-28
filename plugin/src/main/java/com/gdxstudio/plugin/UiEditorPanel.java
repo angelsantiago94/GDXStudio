@@ -118,6 +118,9 @@ public final class UiEditorPanel extends JPanel {
         JCheckBox testData = new JCheckBox("Datos de prueba");
         testData.addActionListener(e -> canvas.setTestData(testData.isSelected()));
         toolbar.add(testData);
+        JCheckBox profiling = new JCheckBox("Indicadores GL");
+        profiling.addActionListener(e -> canvas.setProfiling(profiling.isSelected()));
+        toolbar.add(profiling);
         toolbar.addSeparator();
         JComboBox<String> localeCombo = new JComboBox<>();
         if (state.document().i18n != null) {
@@ -176,7 +179,11 @@ public final class UiEditorPanel extends JPanel {
         remove(right);
         add(bottom, BorderLayout.CENTER);
 
-        sendTimer = new javax.swing.Timer(150, e -> canvas.sendLoad(UiSerializer.serialize(state.document()), file.getName()));
+        sendTimer = new javax.swing.Timer(150, e -> {
+            canvas.sendLoad(UiSerializer.serialize(state.document()), file.getName());
+            for (String warning : com.gdxstudio.runtime.UiReview.review(state.document()))
+                console.log("Revisión: " + warning);
+        });
         sendTimer.setRepeats(false);
         state.addListener(new EditorState.Listener() {
             @Override public void onDocumentChanged() {
