@@ -1,4 +1,18 @@
-plugins { java }
+plugins {
+    java
+    `maven-publish`
+}
+
+group = "com.gdxstudio"
+version = "1.3.0"
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            from(components["java"])
+        }
+    }
+}
 
 tasks.withType<JavaCompile>().configureEach {
     if (name == "compileJava") options.release.set(8) // runtime: Java 8; tests: toolchain 25
