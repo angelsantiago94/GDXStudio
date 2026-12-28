@@ -113,6 +113,19 @@ public final class UiEditorPanel extends JPanel {
         testMode.addActionListener(e -> canvas.setTestMode(testMode.isSelected()));
         toolbar.add(testMode);
         toolbar.addSeparator();
+        JComboBox<String> localeCombo = new JComboBox<>();
+        if (state.document().i18n != null) {
+            for (String locale : state.document().i18n.locales.keySet()) localeCombo.addItem(locale);
+            localeCombo.setSelectedItem(state.document().i18n.defaultLocale);
+            localeCombo.addActionListener(e -> canvas.sendLocale((String) localeCombo.getSelectedItem()));
+            toolbar.add(new JLabel("Idioma:"));
+            toolbar.add(localeCombo);
+        }
+        JComboBox<String> orientationCombo = new JComboBox<>(new String[]{"auto", "portrait", "landscape"});
+        orientationCombo.addActionListener(e -> canvas.sendOrientation((String) orientationCombo.getSelectedItem()));
+        toolbar.add(new JLabel("Orientación:"));
+        toolbar.add(orientationCombo);
+        toolbar.addSeparator();
         toolbar.add(new JButton(new AbstractAction("Nueva pantalla") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { newScreen(); }
         }));

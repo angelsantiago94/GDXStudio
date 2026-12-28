@@ -18,6 +18,33 @@ public final class UiSerializer {
                 .append(", \"width\": ").append(doc.viewportWidth)
                 .append(", \"height\": ").append(doc.viewportHeight).append(" },\n");
         if (doc.skin != null) out.append("  \"skin\": ").append(quote(doc.skin)).append(",\n");
+        if (!doc.components.isEmpty()) {
+            out.append("  \"components\": [\n");
+            for (int i = 0; i < doc.components.size(); i++) {
+                UiComponent component = doc.components.get(i);
+                out.append("    { \"name\": ").append(quote(component.name)).append(", \"root\": ");
+                writeNode(out, component.root, 2);
+                out.append(i + 1 < doc.components.size() ? " },\n" : " }\n");
+            }
+            out.append("  ],\n");
+        }
+        if (doc.i18n != null) {
+            out.append("  \"i18n\": {");
+            if (doc.i18n.bundle != null) out.append(" \"bundle\": ").append(quote(doc.i18n.bundle)).append(",");
+            out.append(" \"defaultLocale\": ").append(quote(doc.i18n.defaultLocale)).append(", \"locales\": {");
+            boolean firstLocale = true;
+            for (Map.Entry<String, ? extends Map<String, String>> locale : doc.i18n.locales.entrySet()) {
+                out.append(firstLocale ? "" : ", ").append(quote(locale.getKey())).append(": {");
+                boolean firstKey = true;
+                for (Map.Entry<String, String> entry : locale.getValue().entrySet()) {
+                    out.append(firstKey ? "" : ", ").append(quote(entry.getKey())).append(": ").append(quote(entry.getValue()));
+                    firstKey = false;
+                }
+                out.append("}");
+                firstLocale = false;
+            }
+            out.append(" } },\n");
+        }
         out.append("  \"root\": ");
         writeNode(out, doc.root, 1);
         for (Map.Entry<String, JsonValue> e : doc.extra.entrySet()) {
@@ -39,7 +66,10 @@ public final class UiSerializer {
         String pad = pad(indent);
         String inner = pad(indent + 1);
         out.append("{\n");
-        out.append(inner).append("\"type\": ").append(quote(node.type)).append(",\n");
+        if (node.type != null)
+            out.append(inner).append("\"type\": ").append(quote(node.type)).append(",\n");
+        if (node.component != null)
+            out.append(inner).append("\"component\": ").append(quote(node.component)).append(",\n");
         out.append(inner).append("\"id\": ").append(quote(node.id));
         StringBuilder props = new StringBuilder();
         WidgetDef def = WidgetRegistry.lookup(node.type);
@@ -85,6 +115,21 @@ public final class UiSerializer {
             boolean first = true;
             for (Map.Entry<String, Object> e : node.cell.entrySet()) {
                 out.append(first ? " " : ", ").append(quote(e.getKey())).append(": ").append(value(e.getValue()));
+                first = false;
+            }
+            out.append(" }");
+        }
+        if (node.orientation != null && !node.orientation.isEmpty()) {
+            out.append(",\n").append(inner).append("\"orientation\": {");
+            boolean first = true;
+            for (Map.Entry<String, ? extends Map<String, Object>> entry : node.orientation.entrySet()) {
+                out.append(first ? " " : ", ").append(quote(entry.getKey())).append(": {");
+                boolean firstProp = true;
+                for (Map.Entry<String, Object> prop : entry.getValue().entrySet()) {
+                    out.append(firstProp ? " " : ", ").append(quote(prop.getKey())).append(": ").append(value(prop.getValue()));
+                    firstProp = false;
+                }
+                out.append(" }");
                 first = false;
             }
             out.append(" }");

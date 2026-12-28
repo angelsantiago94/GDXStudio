@@ -10,7 +10,7 @@ import java.util.Set;
 
 /** Convierte texto .ui.json en {@link UiDocument}, validando el formato. */
 public final class UiParser {
-    public static final int SUPPORTED_VERSION = 1;
+    public static final int SUPPORTED_VERSION = 2;
 
     public static UiDocument parse(String json) {
         JsonValue root;
@@ -21,9 +21,12 @@ public final class UiParser {
         }
         if (root == null || !root.isObject()) throw new UiException("La raíz debe ser un objeto JSON");
         UiDocument doc = new UiDocument();
-        doc.version = root.getInt("version", 1);
-        if (doc.version != SUPPORTED_VERSION)
-            throw new UiException("Versión no soportada: " + doc.version + " (solo se admite " + SUPPORTED_VERSION + ")");
+        int parsedVersion = root.getInt("version", 1);
+        if (parsedVersion < 1 || parsedVersion > SUPPORTED_VERSION)
+            throw new UiException("Versión no soportada: " + parsedVersion + " (se admiten 1 y " + SUPPORTED_VERSION + ")");
+        // Migración v1 -> v2: los campos nuevos nacen vacíos y el documento
+        // se reescribe con version 2 al guardar.
+        doc.version = SUPPORTED_VERSION;
         JsonValue viewport = root.get("viewport");
         if (viewport != null && viewport.isObject()) {
             doc.viewportType = viewport.getString("type", "extend");
@@ -31,6 +34,20 @@ public final class UiParser {
             doc.viewportHeight = viewport.getInt("height", 720);
         }
         if (root.has("skin")) doc.skin = root.getString("skin");
+        JsonValue components = root.get("components");
+        if (components != null) {
+            if (!components.isArray()) throw new UiException("'components' debe ser un array");
+            for (JsonValue c = components.child; c != null; c = c.next) {
+                UiComponent component = new UiComponent();
+                component.name = c.getString("name", null);
+                if (component.name == null || c.get("root") == null)
+                    throw new UiException("Cada componente necesita 'name' y 'root'");
+                component.root = parseNode(c.get("root"));
+                doc.components.add(component);
+            }
+        }
+        JsonValue i18n = root.get("i18n");
+        if (i18n != null) doc.i18n = parseI18n(i18n);
         JsonValue rootNode = root.get("root");
         if (rootNode == null) throw new UiException("Falta el nodo 'root'");
         doc.root = parseNode(rootNode);
@@ -41,8 +58,25 @@ public final class UiParser {
         return doc;
     }
 
+    private static I18nData parseI18n(JsonValue v) {
+        I18nData data = new I18nData();
+        data.bundle = v.getString("bundle", null);
+        data.defaultLocale = v.getString("defaultLocale", "es");
+        JsonValue locales = v.get("locales");
+        if (locales != null) {
+            for (JsonValue locale = locales.child; locale != null; locale = locale.next) {
+                LinkedHashMap<String, String> byKey = new LinkedHashMap<>();
+                for (JsonValue entry = locale.child; entry != null; entry = entry.next)
+                    byKey.put(entry.name, entry.asString());
+                data.locales.put(locale.name, byKey);
+            }
+        }
+        return data;
+    }
+
     private static boolean isKnownTopLevel(String name) {
-        return "version".equals(name) || "viewport".equals(name) || "skin".equals(name) || "root".equals(name);
+        return "version".equals(name) || "viewport".equals(name) || "skin".equals(name) || "root".equals(name)
+                || "components".equals(name) || "i18n".equals(name);
     }
 
     /** Parsea un nodo suelto (portapapeles), sin validación de unicidad global. */
@@ -60,7 +94,8 @@ public final class UiParser {
         if (!v.isObject()) throw new UiException("Cada nodo debe ser un objeto JSON");
         UiNode node = new UiNode();
         node.type = v.getString("type", null);
-        if (node.type == null) throw new UiException("Nodo sin 'type'");
+        node.component = v.getString("component", null);
+        if (node.type == null && node.component == null) throw new UiException("Nodo sin 'type' ni 'component'");
         node.id = v.getString("id", null);
         if (node.id == null) throw new UiException("Nodo de tipo '" + node.type + "' sin 'id'");
         JsonValue props = v.get("props");
@@ -91,6 +126,16 @@ public final class UiParser {
             node.cell = new LinkedHashMap<>();
             for (JsonValue c = cell.child; c != null; c = c.next) node.cell.put(c.name, scalar(c, node.id));
         }
+        JsonValue orientation = v.get("orientation");
+        if (orientation != null) {
+            if (!orientation.isObject()) throw new UiException("'orientation' de '" + node.id + "' debe ser un objeto");
+            node.orientation = new LinkedHashMap<>();
+            for (JsonValue o = orientation.child; o != null; o = o.next) {
+                LinkedHashMap<String, Object> overrides = new LinkedHashMap<>();
+                for (JsonValue p = o.child; p != null; p = p.next) overrides.put(p.name, scalar(p, node.id));
+                node.orientation.put(o.name, overrides);
+            }
+        }
         for (JsonValue child = v.child; child != null; child = child.next) {
             if (!isKnownNodeKey(child.name)) node.extra.put(child.name, child);
         }
@@ -99,7 +144,8 @@ public final class UiParser {
 
     private static boolean isKnownNodeKey(String name) {
         return "type".equals(name) || "id".equals(name) || "props".equals(name)
-                || "rows".equals(name) || "children".equals(name) || "cell".equals(name);
+                || "rows".equals(name) || "children".equals(name) || "cell".equals(name)
+                || "component".equals(name) || "orientation".equals(name);
     }
 
     private static Object scalar(JsonValue v, String nodeId) {
@@ -123,9 +169,10 @@ public final class UiParser {
     }
 
     private static void validate(UiNode node, Set<String> ids) {
+        if (!ids.add(node.id)) throw new UiException("id duplicado: '" + node.id + "'");
+        if (node.component != null) return; // Las instancias se expanden al cargar.
         WidgetDef def = WidgetRegistry.lookup(node.type);
         if (def == null) throw new UiException("Tipo de widget desconocido: '" + node.type + "' (nodo '" + node.id + "')");
-        if (!ids.add(node.id)) throw new UiException("id duplicado: '" + node.id + "'");
         if (node.rows != null && !"Table".equals(node.type))
             throw new UiException("'rows' solo es válido en Table (nodo '" + node.id + "')");
         if (node.children != null && "Table".equals(node.type))

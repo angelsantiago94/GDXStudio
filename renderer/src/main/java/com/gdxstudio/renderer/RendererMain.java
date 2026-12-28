@@ -193,11 +193,18 @@ public class RendererMain implements ApplicationListener {
 
     private String currentFile;
     private Label warningBanner;
+    private String locale;
+    private String orientationMode = "auto"; // auto | portrait | landscape
+    private String lastJson;
 
     private void applyLoad(String json) {
+        lastJson = json;
         try {
             UiDocument doc = UiParser.parse(json);
-            UiScreen built = UiLoader.build(doc, skin);
+            String orientation = "auto".equals(orientationMode)
+                    ? com.gdxstudio.runtime.OrientationResolver.of(Gdx.graphics.getWidth(), Gdx.graphics.getHeight())
+                    : orientationMode;
+            UiScreen built = UiLoader.build(doc, skin, locale, orientation);
             worldW = doc.viewportWidth;
             worldH = doc.viewportHeight;
             viewport = newViewport(doc.viewportType, worldW, worldH);
@@ -283,6 +290,12 @@ public class RendererMain implements ApplicationListener {
                     case "RESIZE" -> {
                         Gdx.graphics.setWindowedMode(Integer.parseInt(p[1]), Integer.parseInt(p[2]));
                         applyZoom();
+                        if ("auto".equals(orientationMode) && lastJson != null) applyLoad(lastJson);
+                    }
+                    case "LOCALE" -> { locale = p.length > 1 ? p[1] : null; if (lastJson != null) applyLoad(lastJson); }
+                    case "ORIENTATION" -> {
+                        orientationMode = p.length > 1 ? p[1] : "auto";
+                        if (lastJson != null) applyLoad(lastJson);
                     }
                     case "ZOOM" -> { zoom = Double.parseDouble(p[1]); applyZoom(); }
                     case "SELECT" -> selectedId = p.length > 1 ? p[1] : null;

@@ -12,6 +12,10 @@ import java.util.List;
 public final class UiNode {
     public String type;
     public String id;
+    /** Nombre del componente instanciado (v2); si está, {@code type} puede omitirse. */
+    public String component;
+    /** Ajustes por orientación (v2): "portrait"/"landscape" -> props sobrescritas. */
+    public LinkedHashMap<String, LinkedHashMap<String, Object>> orientation;
     /** Propiedades escalares (String, Integer, Double, Boolean) o String[] para items. */
     public final LinkedHashMap<String, Object> props = new LinkedHashMap<>();
     public List<List<UiNode>> rows;

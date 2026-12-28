@@ -104,6 +104,14 @@ public class RendererClient extends JPanel {
         send(id == null ? "SELECT" : "SELECT " + id);
     }
 
+    public void sendLocale(String locale) {
+        send("LOCALE " + locale);
+    }
+
+    public void sendOrientation(String mode) {
+        send("ORIENTATION " + mode);
+    }
+
     public void sendMouseAt(int x, int y, boolean pressed) {
         send("MOUSE " + x + " " + y + " 1 " + (pressed ? 1 : 0) + " " + canvas.getWidth() + " " + canvas.getHeight());
     }

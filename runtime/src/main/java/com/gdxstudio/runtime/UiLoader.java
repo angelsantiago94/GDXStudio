@@ -30,12 +30,20 @@ public final class UiLoader {
     }
 
     public static UiScreen build(UiDocument doc, Skin skin) {
-        UiScreen screen = buildInternal(doc, skin);
+        return build(doc, skin, null, null);
+    }
+
+    /** Construye expandiendo componentes, resolviendo i18n y orientación. */
+    public static UiScreen build(UiDocument doc, Skin skin, String locale, String orientation) {
+        UiScreen screen = buildInternal(doc, skin, locale, orientation);
         screen.fireReload();
         return screen;
     }
 
-    static UiScreen buildInternal(UiDocument doc, Skin skin) {
+    static UiScreen buildInternal(UiDocument doc, Skin skin, String locale, String orientation) {
+        UiDocument expanded = ComponentExpander.expand(doc);
+        if (orientation != null) OrientationResolver.apply(expanded.root, orientation);
+        if (expanded.i18n != null && locale != null) resolveI18n(expanded.root, expanded.i18n, locale);
         Map<String, Actor> byId = new LinkedHashMap<>();
         BuildHelper helper = new BuildHelper() {
             @Override
@@ -48,8 +56,26 @@ public final class UiLoader {
                 return buildNode(child, this, byId);
             }
         };
-        Actor root = buildNode(doc.root, helper, byId);
+        Actor root = buildNode(expanded.root, helper, byId);
         return new UiScreen(root, byId);
+    }
+
+    /** Sustituye valores "@clave" por el texto del locale (fallback: la clave). */
+    private static void resolveI18n(UiNode node, I18nData i18n, String locale) {
+        for (Map.Entry<String, Object> prop : node.props.entrySet()) {
+            if (prop.getValue() instanceof String) {
+                String text = (String) prop.getValue();
+                if (text.startsWith("@")) {
+                    String resolved = i18n.resolve(text.substring(1), locale);
+                    prop.setValue(resolved == null ? text.substring(1) : resolved);
+                }
+            }
+        }
+        if (node.rows != null)
+            for (java.util.List<UiNode> row : node.rows)
+                for (UiNode child : row) resolveI18n(child, i18n, locale);
+        if (node.children != null)
+            for (UiNode child : node.children) resolveI18n(child, i18n, locale);
     }
 
     private static Actor buildNode(UiNode node, BuildHelper helper, Map<String, Actor> byId) {
