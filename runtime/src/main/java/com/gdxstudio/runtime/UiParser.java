@@ -10,7 +10,7 @@ import java.util.Set;
 
 /** Convierte texto .ui.json en {@link UiDocument}, validando el formato. */
 public final class UiParser {
-    public static final int SUPPORTED_VERSION = 2;
+    public static final int SUPPORTED_VERSION = 3;
 
     public static UiDocument parse(String json) {
         JsonValue root;
@@ -23,9 +23,9 @@ public final class UiParser {
         UiDocument doc = new UiDocument();
         int parsedVersion = root.getInt("version", 1);
         if (parsedVersion < 1 || parsedVersion > SUPPORTED_VERSION)
-            throw new UiException("Versión no soportada: " + parsedVersion + " (se admiten 1 y " + SUPPORTED_VERSION + ")");
-        // Migración v1 -> v2: los campos nuevos nacen vacíos y el documento
-        // se reescribe con version 2 al guardar.
+            throw new UiException("Versión no soportada: " + parsedVersion + " (se admiten 1, 2 y " + SUPPORTED_VERSION + ")");
+        // Migración v1/v2 -> v3: los campos nuevos nacen vacíos y el documento
+        // se reescribe con version 3 al guardar.
         doc.version = SUPPORTED_VERSION;
         JsonValue viewport = root.get("viewport");
         if (viewport != null && viewport.isObject()) {
@@ -136,6 +136,23 @@ public final class UiParser {
                 node.orientation.put(o.name, overrides);
             }
         }
+        JsonValue animations = v.get("animations");
+        if (animations != null) {
+            if (!animations.isArray()) throw new UiException("'animations' de '" + node.id + "' debe ser un array");
+            node.animations = new java.util.ArrayList<>();
+            for (JsonValue a = animations.child; a != null; a = a.next) {
+                UiAnimation animation = new UiAnimation();
+                animation.type = a.getString("type", null);
+                if (animation.type == null) throw new UiException("Animación sin 'type' en '" + node.id + "'");
+                animation.duration = a.getDouble("duration", 0.5);
+                animation.delay = a.getDouble("delay", 0);
+                JsonValue params = a.get("params");
+                if (params != null)
+                    for (JsonValue p = params.child; p != null; p = p.next)
+                        animation.params.put(p.name, scalar(p, node.id));
+                node.animations.add(animation);
+            }
+        }
         for (JsonValue child = v.child; child != null; child = child.next) {
             if (!isKnownNodeKey(child.name)) node.extra.put(child.name, child);
         }
@@ -145,7 +162,7 @@ public final class UiParser {
     private static boolean isKnownNodeKey(String name) {
         return "type".equals(name) || "id".equals(name) || "props".equals(name)
                 || "rows".equals(name) || "children".equals(name) || "cell".equals(name)
-                || "component".equals(name) || "orientation".equals(name);
+                || "component".equals(name) || "orientation".equals(name) || "animations".equals(name);
     }
 
     private static Object scalar(JsonValue v, String nodeId) {
@@ -172,7 +189,15 @@ public final class UiParser {
         if (!ids.add(node.id)) throw new UiException("id duplicado: '" + node.id + "'");
         if (node.component != null) return; // Las instancias se expanden al cargar.
         WidgetDef def = WidgetRegistry.lookup(node.type);
-        if (def == null) throw new UiException("Tipo de widget desconocido: '" + node.type + "' (nodo '" + node.id + "')");
+        if (def == null && !CustomWidgets.isAllowed(node.type))
+            throw new UiException("Tipo de widget desconocido: '" + node.type + "' (nodo '" + node.id
+                    + "'). Regístralo con WidgetRegistry.register antes de cargar.");
+        if (def == null) { // Widget propio declarado: sin reglas de hijos conocidas.
+            if (node.rows != null)
+                for (java.util.List<UiNode> row : node.rows) for (UiNode child : row) validate(child, ids);
+            if (node.children != null) for (UiNode child : node.children) validate(child, ids);
+            return;
+        }
         if (node.rows != null && !"Table".equals(node.type))
             throw new UiException("'rows' solo es válido en Table (nodo '" + node.id + "')");
         if (node.children != null && "Table".equals(node.type))

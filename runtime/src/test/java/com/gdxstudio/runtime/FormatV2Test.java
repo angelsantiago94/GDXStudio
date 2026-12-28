@@ -30,17 +30,17 @@ class FormatV2Test {
     @Test
     void migratesV1ToV2() {
         UiDocument doc = UiParser.parse(V1);
-        assertEquals(2, doc.version);
+        assertEquals(3, doc.version);
         assertTrue(doc.components.isEmpty());
         assertNull(doc.i18n);
-        assertTrue(UiSerializer.serialize(doc).contains("\"version\": 2"));
+        assertTrue(UiSerializer.serialize(doc).contains("\"version\": 3"));
         // La pantalla v1 sigue abriéndose tras la migración.
         assertDoesNotThrow(() -> UiParser.parse(UiSerializer.serialize(doc)));
     }
 
     @Test
     void rejectsFutureVersion() {
-        assertThrows(UiException.class, () -> UiParser.parse(V1.replace("\"version\": 1", "\"version\": 3")));
+        assertThrows(UiException.class, () -> UiParser.parse(V1.replace("\"version\": 1", "\"version\": 4")));
     }
 
     @Test

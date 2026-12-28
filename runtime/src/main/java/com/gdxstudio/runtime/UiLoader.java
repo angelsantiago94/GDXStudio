@@ -39,6 +39,7 @@ public final class UiLoader {
     }
 
     public static UiScreen build(UiDocument doc, Skin skin, String locale, String orientation, boolean testData) {
+        CustomWidgets.loadFromAssets();
         UiScreen screen = buildInternal(doc, skin, locale, orientation, testData);
         screen.fireReload();
         return screen;
@@ -66,6 +67,7 @@ public final class UiLoader {
             }
         };
         Actor root = buildNode(expanded.root, helper, byId);
+        AnimationApplier.apply(expanded.root, byId);
         return new UiScreen(root, byId);
     }
 
@@ -89,7 +91,15 @@ public final class UiLoader {
 
     private static Actor buildNode(UiNode node, BuildHelper helper, Map<String, Actor> byId) {
         WidgetDef def = WidgetRegistry.lookup(node.type);
-        if (def == null) throw new UiException("Tipo de widget desconocido: '" + node.type + "'");
+        if (def == null) {
+            // Widget propio no registrado en este proceso: marcador en la vista previa.
+            com.badlogic.gdx.scenes.scene2d.ui.Table placeholder =
+                    new com.badlogic.gdx.scenes.scene2d.ui.Table(helper.skin());
+            placeholder.add(new com.badlogic.gdx.scenes.scene2d.ui.Label(
+                    "[" + node.type + "]", helper.skin()));
+            byId.put(node.id, placeholder);
+            return placeholder;
+        }
         try {
             Actor actor = def.factory.create(node, helper);
             for (Map.Entry<String, PropDef> e : def.props.entrySet()) {

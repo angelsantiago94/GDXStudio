@@ -144,6 +144,11 @@ public final class WidgetRegistry {
         DEFS.put(def.type, def);
     }
 
+    /** Registra un widget propio del juego (E3) antes de cargar pantallas. */
+    public static void register(WidgetDef def) {
+        DEFS.put(def.type, def);
+    }
+
     private static float num(UiNode node, String prop, float def) {
         Object v = node.props.get(prop);
         return v instanceof Number ? ((Number) v).floatValue() : def;

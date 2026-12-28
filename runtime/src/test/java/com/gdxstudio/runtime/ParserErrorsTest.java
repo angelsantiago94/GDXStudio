@@ -34,7 +34,7 @@ class ParserErrorsTest {
     @Test
     void unsupportedVersion() {
         assertThrows(UiException.class, () -> UiParser.parse(
-                "{ \"version\": 3, \"root\": { \"type\": \"Label\", \"id\": \"l\" } }"));
+                "{ \"version\": 4, \"root\": { \"type\": \"Label\", \"id\": \"l\" } }"));
     }
 
     @Test

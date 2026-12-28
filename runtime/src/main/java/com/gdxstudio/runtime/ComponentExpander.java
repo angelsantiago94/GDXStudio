@@ -88,6 +88,17 @@ public final class ComponentExpander {
             for (Map.Entry<String, LinkedHashMap<String, Object>> entry : node.orientation.entrySet())
                 copy.orientation.put(entry.getKey(), new LinkedHashMap<>(entry.getValue()));
         }
+        if (node.animations != null) {
+            copy.animations = new ArrayList<>();
+            for (UiAnimation animation : node.animations) {
+                UiAnimation copyAnimation = new UiAnimation();
+                copyAnimation.type = animation.type;
+                copyAnimation.duration = animation.duration;
+                copyAnimation.delay = animation.delay;
+                copyAnimation.params.putAll(animation.params);
+                copy.animations.add(copyAnimation);
+            }
+        }
         copy.extra.putAll(node.extra);
         return copy;
     }

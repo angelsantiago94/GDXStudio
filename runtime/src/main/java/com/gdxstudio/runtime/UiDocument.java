@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 
 /** Documento .ui.json en memoria: cabecera + raíz del árbol de nodos. */
 public final class UiDocument {
-    public int version = 2;
+    public int version = 3;
     public String viewportType = "extend";
     public int viewportWidth = 1280;
     public int viewportHeight = 720;

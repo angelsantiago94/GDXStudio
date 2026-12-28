@@ -92,3 +92,21 @@ tomadas antes de la fase 0 (requisito §9/§10 del diseño).
   `createEditor`, `getEditorTypeId` y `getPolicy`
   (`PLACE_BEFORE_DEFAULT_EDITOR`); `Messages.showInputDialog` no admite valor
   inicial. Recursos lee el JSON de la skin sin contexto GL.
+
+## Bloque E (1.1)
+
+- **E1 Animaciones**: formato v3 (`animations` por nodo) + `AnimationApplier`
+  sobre Actions de Scene2D; el botón "▶ Animaciones" reenvía `PLAY` y el
+  renderer reconstruye la pantalla para reiniciar las Actions.
+- **E2 Flujo**: la navegación se declara con la prop `goto` en los botones;
+  `UiFlow` escanea `assets/ui/*.ui.json` y `FlowMapDialog` la dibuja.
+- **E3 Widgets propios**: `WidgetRegistry.register` + manifiesto
+  `assets/gdxstudio/widgets.json` (`CustomWidgets`); la vista previa muestra
+  un marcador `[Tipo]` cuando el juego no tiene la clase registrada.
+- **E4 VisUI diferido**: VisUI no está en Maven Central (404) y JitPack
+  exige token (401, verificado 2026-12-28). El mecanismo de E3 ya permite
+  que un juego con VisUI en su classpath registre sus tipos y el editor los
+  acepte vía `widgets.json`. Reabrir cuando haya fuente pública.
+- **E5 Skin básica**: `SkinOverride` (`assets/gdxstudio/skin.json`: colores
+  hex + tamaño de fuente) consumido por `RendererMain.buildSkin` y editable
+  con el diálogo "Skin…" del editor.

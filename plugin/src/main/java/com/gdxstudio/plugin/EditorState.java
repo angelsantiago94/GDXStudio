@@ -298,6 +298,10 @@ public final class EditorState {
         return id;
     }
 
+    public void updateAnimations(UiNode node, java.util.List<com.gdxstudio.runtime.UiAnimation> animations) {
+        mutate("Editar animaciones", () -> node.animations = animations);
+    }
+
     public void updateProp(UiNode node, String key, Object value) {
         mutate("Editar " + key, () -> {
             WidgetDef def = WidgetRegistry.lookup(node.type);

@@ -134,6 +134,26 @@ public final class UiSerializer {
             }
             out.append(" }");
         }
+        if (node.animations != null && !node.animations.isEmpty()) {
+            out.append(",\n").append(inner).append("\"animations\": [");
+            for (int i = 0; i < node.animations.size(); i++) {
+                UiAnimation animation = node.animations.get(i);
+                out.append(i > 0 ? ", " : "").append("{ \"type\": ").append(quote(animation.type))
+                        .append(", \"duration\": ").append(Double.toString(animation.duration));
+                if (animation.delay != 0) out.append(", \"delay\": ").append(Double.toString(animation.delay));
+                if (!animation.params.isEmpty()) {
+                    out.append(", \"params\": {");
+                    boolean first = true;
+                    for (Map.Entry<String, Object> param : animation.params.entrySet()) {
+                        out.append(first ? " " : ", ").append(quote(param.getKey())).append(": ").append(value(param.getValue()));
+                        first = false;
+                    }
+                    out.append(" }");
+                }
+                out.append(" }");
+            }
+            out.append("]");
+        }
         for (Map.Entry<String, JsonValue> e : node.extra.entrySet()) {
             out.append(",\n").append(inner).append(quote(e.getKey())).append(": ");
             writeValue(out, e.getValue(), indent + 1);

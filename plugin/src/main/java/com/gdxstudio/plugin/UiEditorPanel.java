@@ -121,6 +121,27 @@ public final class UiEditorPanel extends JPanel {
         JCheckBox profiling = new JCheckBox("Indicadores GL");
         profiling.addActionListener(e -> canvas.setProfiling(profiling.isSelected()));
         toolbar.add(profiling);
+        toolbar.add(new JButton(new AbstractAction("▶ Animaciones") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { canvas.playAnimations(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Mapa de flujo") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                try {
+                    new FlowMapDialog(
+                            javax.swing.SwingUtilities.getWindowAncestor(UiEditorPanel.this),
+                            UiFlow.scan(java.nio.file.Path.of(file.getPath()).getParent())).setVisible(true);
+                } catch (Exception ex) {
+                    Messages.showErrorDialog(project, ex.getMessage(), "Mapa de flujo");
+                }
+            }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Skin…") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                new SkinEditorDialog(
+                        javax.swing.SwingUtilities.getWindowAncestor(UiEditorPanel.this),
+                        java.nio.file.Path.of(file.getPath())).setVisible(true);
+            }
+        }));
         toolbar.addSeparator();
         JComboBox<String> localeCombo = new JComboBox<>();
         if (state.document().i18n != null) {

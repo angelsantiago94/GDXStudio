@@ -344,6 +344,7 @@ public class RendererMain implements ApplicationListener {
                     case "SAFEAREA" -> showSafeArea = p.length > 1 && Boolean.parseBoolean(p[1]);
                     case "TESTDATA" -> { testData = p.length > 1 && Boolean.parseBoolean(p[1]); if (lastJson != null) applyLoad(lastJson); }
                     case "CAPTURE" -> pendingCapture = p.length > 1 ? p[1] : null;
+                    case "PLAY" -> { if (lastJson != null) applyLoad(lastJson); } // Reconstruye: reinicia las Actions.
                     case "PROFILE" -> {
                         profiling = p.length > 1 && Boolean.parseBoolean(p[1]);
                         profiler = profiling ? new com.badlogic.gdx.graphics.profiling.GLProfiler(Gdx.graphics) : null;
@@ -432,22 +433,26 @@ public class RendererMain implements ApplicationListener {
     }
 
     private Skin buildSkin(String fontPath) {
+        com.gdxstudio.runtime.SkinOverride override = com.gdxstudio.runtime.SkinOverride.loadFromAssets();
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(new FileHandle(fontPath));
         FreeTypeFontGenerator.FreeTypeFontParameter parameter = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        parameter.size = 24;
+        parameter.size = override.fontSize;
         BitmapFont font = generator.generateFont(parameter);
         generator.dispose();
         Skin skin = new Skin();
         skin.add("default", font);
-        TextureRegionDrawable up = solidDrawable(0.85f, 0.85f, 0.92f);
-        TextureRegionDrawable down = solidDrawable(0.55f, 0.55f, 0.65f);
+        float[] up = com.gdxstudio.runtime.SkinOverride.fromHex(override.buttonUp);
+        float[] down = com.gdxstudio.runtime.SkinOverride.fromHex(override.buttonDown);
+        float[] text = com.gdxstudio.runtime.SkinOverride.fromHex(override.fontColor);
+        TextureRegionDrawable upDrawable = solidDrawable(up[0], up[1], up[2]);
+        TextureRegionDrawable downDrawable = solidDrawable(down[0], down[1], down[2]);
         TextButton.TextButtonStyle style = new TextButton.TextButtonStyle();
         style.font = font;
-        style.up = up;
-        style.down = down;
-        style.fontColor = new Color(0.1f, 0.1f, 0.15f, 1f);
+        style.up = upDrawable;
+        style.down = downDrawable;
+        style.fontColor = new Color(text[0], text[1], text[2], 1f);
         skin.add("default", style);
-        skin.add("default", new Label.LabelStyle(font, new Color(0.1f, 0.1f, 0.15f, 1f)));
+        skin.add("default", new Label.LabelStyle(font, new Color(text[0], text[1], text[2], 1f)));
         return skin;
     }
 

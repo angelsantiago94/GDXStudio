@@ -128,6 +128,10 @@ public class RendererClient extends JPanel {
         send("PROFILE " + enabled);
     }
 
+    public void playAnimations() {
+        send("PLAY");
+    }
+
     public void sendMouseAt(int x, int y, boolean pressed) {
         send("MOUSE " + x + " " + y + " 1 " + (pressed ? 1 : 0) + " " + canvas.getWidth() + " " + canvas.getHeight());
     }
