@@ -26,21 +26,18 @@ reescribir lógica existente sin aprobación.
   (`MainMenuScreen` es demasiado compleja: 639 líneas con dibujo propio;
   evaluar `SettingsScreen` o similar en su rama antes de decidir).
 
-## F1 — Captura en ejecución
+## F1 — Captura en ejecución ✅ (commits d066bbf, d89555a)
 
-- Nuevo módulo `importer` (Java 8, `--release 8`, sin GL en la lógica):
-  `StageCapture` recorre el árbol de actores de un `Stage` y produce un
-  `UiDocument` v3: jerarquía, `props` legibles desde cada widget
-  (texto, tamaños, rangos…), celdas de `Table` y el estilo de la `Skin`
-  usado por cada widget. Los actores sin equivalente en `WidgetRegistry`
-  se conservan como nodos de tipo propio (declarados en `widgets.json`)
-  y se anotan en el informe (F2).
-- `CaptureHarness`: proceso separado (mismo patrón que `renderer`) que
-  instancia la pantalla objetivo con su `Skin` y escribe el `.ui.json`
-  capturado; el plugin lo lanza y abre el resultado en el editor.
-- Criterio: la pantalla importada se ve igual que la original en la
-  resolución de captura (comparación visual en el editor + test de
-  round-trip captura → `UiLoader` → mismos actores principales).
+- `StageCapture` en `runtime`: árbol de actores → `UiDocument` v3 (props y
+  celdas de `Table`, ids únicos, avisos para tipos no registrados). 3 tests.
+- Módulo `capture`: `CaptureMain` (proceso LWJGL3 aparte) + `CapturableScreen`
+  + `FixtureScreen`; tarea `:capture:runCapture` verificada bajo Xvfb:
+  escribe `fixture.ui.json` válido (5 filas, 0 avisos).
+- Hallazgo: la UI de Personatro es dibujo propio con helpers `Bal.*`
+  (`SettingsModal` = `Group` de Images/Labels con posición absoluta), no
+  widgets Scene2D. La primera prueba real usa la fixture; `SettingsModal`
+  queda como caso de estrés para F2. La rama `1.3-import` de Personatro se
+  creó como worktree desde `main` (sin tocar el checkout sucio).
 
 ## F2 — Informe de importación
 
