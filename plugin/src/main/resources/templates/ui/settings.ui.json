@@ -1,0 +1,77 @@
+{
+  "version": 2,
+  "viewport": {
+    "type": "extend",
+    "width": 1280,
+    "height": 720
+  },
+  "root": {
+    "type": "Table",
+    "id": "root",
+    "props": {
+      "fillParent": true
+    },
+    "rows": [
+      [
+        {
+          "type": "Label",
+          "id": "title",
+          "props": {
+            "text": "Ajustes"
+          }
+        }
+      ],
+      [
+        {
+          "type": "Label",
+          "id": "lblVolume",
+          "props": {
+            "text": "Volumen"
+          }
+        },
+        {
+          "type": "Slider",
+          "id": "volume",
+          "props": {
+            "min": 0,
+            "max": 100,
+            "value": 70
+          },
+          "cell": {
+            "width": 300
+          }
+        }
+      ],
+      [
+        {
+          "type": "Label",
+          "id": "lblMusic",
+          "props": {
+            "text": "Música"
+          }
+        },
+        {
+          "type": "CheckBox",
+          "id": "music",
+          "props": {
+            "text": "Activada",
+            "checked": true
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnBack",
+          "props": {
+            "text": "Volver"
+          },
+          "cell": {
+            "width": 240,
+            "height": 48
+          }
+        }
+      ]
+    ]
+  }
+}

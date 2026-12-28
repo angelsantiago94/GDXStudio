@@ -173,6 +173,11 @@ public class RendererMain implements ApplicationListener {
         stage.act(Math.min(Gdx.graphics.getDeltaTime(), 1f / 30f));
         stage.draw();
         drawSelection();
+        if (showSafeArea) drawSafeArea();
+        if (pendingCapture != null) {
+            captureFrame(pendingCapture);
+            pendingCapture = null;
+        }
         long now = System.currentTimeMillis();
         if (now - lastFrameSent >= FRAME_INTERVAL_MS) {
             lastFrameSent = now;
@@ -196,6 +201,33 @@ public class RendererMain implements ApplicationListener {
     private String locale;
     private String orientationMode = "auto"; // auto | portrait | landscape
     private String lastJson;
+    private boolean showSafeArea;
+    private boolean testData;
+    private String pendingCapture;
+
+    /** Superpone muesca e indicador inferior de un dispositivo de ejemplo (C1). */
+    private void drawSafeArea() {
+        shapes.setProjectionMatrix(
+                new com.badlogic.gdx.math.Matrix4().setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        shapes.setColor(1f, 0f, 0f, 0.55f);
+        float w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight();
+        shapes.rect(w * 0.3f, h - 28, w * 0.4f, 28); // muesca superior
+        shapes.rect(w * 0.35f, 8, w * 0.3f, 6); // indicador inferior
+        shapes.end();
+    }
+
+    private void captureFrame(String path) {
+        try {
+            com.badlogic.gdx.graphics.Pixmap pixmap = com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(
+                    0, 0, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+            com.badlogic.gdx.graphics.PixmapIO.writePNG(new com.badlogic.gdx.files.FileHandle(path), pixmap);
+            pixmap.dispose();
+            sendEvent("CAPTURED " + path);
+        } catch (Exception e) {
+            sendEvent("ERROR Captura fallida: " + e.getMessage());
+        }
+    }
 
     private void applyLoad(String json) {
         lastJson = json;
@@ -204,7 +236,7 @@ public class RendererMain implements ApplicationListener {
             String orientation = "auto".equals(orientationMode)
                     ? com.gdxstudio.runtime.OrientationResolver.of(Gdx.graphics.getWidth(), Gdx.graphics.getHeight())
                     : orientationMode;
-            UiScreen built = UiLoader.build(doc, skin, locale, orientation);
+            UiScreen built = UiLoader.build(doc, skin, locale, orientation, testData);
             worldW = doc.viewportWidth;
             worldH = doc.viewportHeight;
             viewport = newViewport(doc.viewportType, worldW, worldH);
@@ -297,6 +329,9 @@ public class RendererMain implements ApplicationListener {
                         orientationMode = p.length > 1 ? p[1] : "auto";
                         if (lastJson != null) applyLoad(lastJson);
                     }
+                    case "SAFEAREA" -> showSafeArea = p.length > 1 && Boolean.parseBoolean(p[1]);
+                    case "TESTDATA" -> { testData = p.length > 1 && Boolean.parseBoolean(p[1]); if (lastJson != null) applyLoad(lastJson); }
+                    case "CAPTURE" -> pendingCapture = p.length > 1 ? p[1] : null;
                     case "ZOOM" -> { zoom = Double.parseDouble(p[1]); applyZoom(); }
                     case "SELECT" -> selectedId = p.length > 1 ? p[1] : null;
                     case "TESTMODE" -> testMode = p.length > 1 && Boolean.parseBoolean(p[1]);

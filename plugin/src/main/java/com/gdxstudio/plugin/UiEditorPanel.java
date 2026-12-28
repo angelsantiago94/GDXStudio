@@ -112,6 +112,12 @@ public final class UiEditorPanel extends JPanel {
         JCheckBox testMode = new JCheckBox("Modo prueba");
         testMode.addActionListener(e -> canvas.setTestMode(testMode.isSelected()));
         toolbar.add(testMode);
+        JCheckBox safeArea = new JCheckBox("Zonas seguras");
+        safeArea.addActionListener(e -> canvas.setSafeArea(safeArea.isSelected()));
+        toolbar.add(safeArea);
+        JCheckBox testData = new JCheckBox("Datos de prueba");
+        testData.addActionListener(e -> canvas.setTestData(testData.isSelected()));
+        toolbar.add(testData);
         toolbar.addSeparator();
         JComboBox<String> localeCombo = new JComboBox<>();
         if (state.document().i18n != null) {
@@ -128,6 +134,17 @@ public final class UiEditorPanel extends JPanel {
         toolbar.addSeparator();
         toolbar.add(new JButton(new AbstractAction("Nueva pantalla") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { newScreen(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Desde plantilla…") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { newScreenFromTemplate(); }
+        }));
+        toolbar.add(new JButton(new AbstractAction("Vista múltiple") {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                new MultiViewDialog(
+                        javax.swing.SwingUtilities.getWindowAncestor(UiEditorPanel.this),
+                        () -> com.gdxstudio.runtime.UiSerializer.serialize(state.document()),
+                        file.getName()).setVisible(true);
+            }
         }));
         toolbar.add(new JButton(new AbstractAction("Duplicar") {
             @Override public void actionPerformed(java.awt.event.ActionEvent e) { duplicateScreen(); }
@@ -368,6 +385,21 @@ public final class UiEditorPanel extends JPanel {
         try {
             Path created = ScreenManager.create(state.file().getParent(), name.trim());
             open(created);
+        } catch (IOException e) {
+            Messages.showErrorDialog(project, e.getMessage(), "Nueva pantalla");
+        }
+    }
+
+    private void newScreenFromTemplate() {
+        String template = (String) javax.swing.JOptionPane.showInputDialog(
+                UiEditorPanel.this, "Plantilla:", "Nueva pantalla desde plantilla",
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null,
+                ScreenTemplates.names().toArray(), ScreenTemplates.names().get(0));
+        if (template == null) return;
+        String name = Messages.showInputDialog(project, "Nombre de la pantalla (sin extensión):", "Nueva pantalla", null);
+        if (name == null || name.isBlank()) return;
+        try {
+            open(ScreenTemplates.create(state.file().getParent(), template, name.trim()));
         } catch (IOException e) {
             Messages.showErrorDialog(project, e.getMessage(), "Nueva pantalla");
         }

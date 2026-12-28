@@ -83,7 +83,7 @@ public final class UiScreen {
         if (source == null) return;
         long start = System.nanoTime();
         try {
-            UiScreen fresh = UiLoader.buildInternal(UiParser.parse(source.readString()), skin, null, null);
+            UiScreen fresh = UiLoader.buildInternal(UiParser.parse(source.readString()), skin, null, null, false);
             swap(fresh);
             long ms = (System.nanoTime() - start) / 1_000_000;
             if (Gdx.app != null) {

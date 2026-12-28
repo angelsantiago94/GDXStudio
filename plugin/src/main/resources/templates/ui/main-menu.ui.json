@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "viewport": {
+    "type": "extend",
+    "width": 1280,
+    "height": 720
+  },
+  "root": {
+    "type": "Table",
+    "id": "root",
+    "props": {
+      "fillParent": true
+    },
+    "rows": [
+      [
+        {
+          "type": "Label",
+          "id": "title",
+          "props": {
+            "text": "Mi juego"
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnPlay",
+          "props": {
+            "text": "Jugar"
+          },
+          "cell": {
+            "width": 320,
+            "height": 56
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnOptions",
+          "props": {
+            "text": "Opciones"
+          },
+          "cell": {
+            "width": 320,
+            "height": 48
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnExit",
+          "props": {
+            "text": "Salir"
+          },
+          "cell": {
+            "width": 320,
+            "height": 48
+          }
+        }
+      ]
+    ]
+  }
+}

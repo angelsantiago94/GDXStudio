@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "viewport": {
+    "type": "extend",
+    "width": 1280,
+    "height": 720
+  },
+  "root": {
+    "type": "Table",
+    "id": "root",
+    "props": {
+      "fillParent": true
+    },
+    "rows": [
+      [
+        {
+          "type": "Label",
+          "id": "score",
+          "props": {
+            "text": "Puntos: 0"
+          }
+        },
+        {
+          "type": "ProgressBar",
+          "id": "health",
+          "props": {
+            "min": 0,
+            "max": 100,
+            "value": 100
+          },
+          "cell": {
+            "width": 240
+          }
+        },
+        {
+          "type": "Label",
+          "id": "timer",
+          "props": {
+            "text": "0:00"
+          }
+        }
+      ],
+      [
+        {
+          "type": "Label",
+          "id": "hint",
+          "props": {
+            "text": ""
+          }
+        }
+      ]
+    ]
+  }
+}

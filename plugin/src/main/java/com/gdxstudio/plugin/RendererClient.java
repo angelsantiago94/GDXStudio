@@ -112,6 +112,18 @@ public class RendererClient extends JPanel {
         send("ORIENTATION " + mode);
     }
 
+    public void setSafeArea(boolean enabled) {
+        send("SAFEAREA " + enabled);
+    }
+
+    public void setTestData(boolean enabled) {
+        send("TESTDATA " + enabled);
+    }
+
+    public void capture(String path) {
+        send("CAPTURE " + path);
+    }
+
     public void sendMouseAt(int x, int y, boolean pressed) {
         send("MOUSE " + x + " " + y + " 1 " + (pressed ? 1 : 0) + " " + canvas.getWidth() + " " + canvas.getHeight());
     }

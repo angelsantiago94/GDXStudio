@@ -30,20 +30,29 @@ public final class UiLoader {
     }
 
     public static UiScreen build(UiDocument doc, Skin skin) {
-        return build(doc, skin, null, null);
+        return build(doc, skin, null, null, false);
     }
 
     /** Construye expandiendo componentes, resolviendo i18n y orientación. */
     public static UiScreen build(UiDocument doc, Skin skin, String locale, String orientation) {
-        UiScreen screen = buildInternal(doc, skin, locale, orientation);
+        return build(doc, skin, locale, orientation, false);
+    }
+
+    public static UiScreen build(UiDocument doc, Skin skin, String locale, String orientation, boolean testData) {
+        UiScreen screen = buildInternal(doc, skin, locale, orientation, testData);
         screen.fireReload();
         return screen;
     }
 
     static UiScreen buildInternal(UiDocument doc, Skin skin, String locale, String orientation) {
+        return buildInternal(doc, skin, locale, orientation, false);
+    }
+
+    static UiScreen buildInternal(UiDocument doc, Skin skin, String locale, String orientation, boolean testData) {
         UiDocument expanded = ComponentExpander.expand(doc);
         if (orientation != null) OrientationResolver.apply(expanded.root, orientation);
         if (expanded.i18n != null && locale != null) resolveI18n(expanded.root, expanded.i18n, locale);
+        if (testData) TestData.apply(expanded.root);
         Map<String, Actor> byId = new LinkedHashMap<>();
         BuildHelper helper = new BuildHelper() {
             @Override

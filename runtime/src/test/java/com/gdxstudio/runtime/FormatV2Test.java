@@ -95,4 +95,11 @@ class FormatV2Test {
         assertEquals("portrait", OrientationResolver.of(720, 1280));
         assertEquals("landscape", OrientationResolver.of(1280, 720));
     }
+
+    @Test
+    void appliesTestDataOnlyToPreviewWidgets() {
+        UiDocument doc = UiParser.parse(V2);
+        TestData.apply(doc.root);
+        assertEquals(TestData.LONG_TEXT, doc.root.rows.get(1).get(0).props.get("text"));
+    }
 }

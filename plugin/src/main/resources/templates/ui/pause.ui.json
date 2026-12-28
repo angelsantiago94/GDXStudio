@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "viewport": {
+    "type": "extend",
+    "width": 1280,
+    "height": 720
+  },
+  "root": {
+    "type": "Table",
+    "id": "root",
+    "props": {
+      "fillParent": true
+    },
+    "rows": [
+      [
+        {
+          "type": "Label",
+          "id": "title",
+          "props": {
+            "text": "Pausa"
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnResume",
+          "props": {
+            "text": "Continuar"
+          },
+          "cell": {
+            "width": 300,
+            "height": 52
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnRestart",
+          "props": {
+            "text": "Reiniciar"
+          },
+          "cell": {
+            "width": 300,
+            "height": 48
+          }
+        }
+      ],
+      [
+        {
+          "type": "TextButton",
+          "id": "btnMenu",
+          "props": {
+            "text": "Menú principal"
+          },
+          "cell": {
+            "width": 300,
+            "height": 48
+          }
+        }
+      ]
+    ]
+  }
+}
