@@ -81,17 +81,10 @@ public final class ProjectGenerator {
     }
 
     private static void copyFont(Path root) throws IOException {
-        for (String candidate : List.of("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                "/usr/share/fonts/TTF/DejaVuSans.ttf")) {
-            Path font = Path.of(candidate);
-            if (Files.isRegularFile(font)) {
-                Path target = root.resolve("assets/fonts/DejaVuSans.ttf");
-                Files.createDirectories(target.getParent());
-                Files.copy(font, target, StandardCopyOption.REPLACE_EXISTING);
-                return;
-            }
-        }
-        throw new IOException("No se encontró DejaVuSans.ttf del sistema para assets/fonts");
+        // Fuente empaquetada con el plugin: la generación no depende de
+        // los paquetes de fuentes del sistema (Debian, Fedora, ...).
+        copyResource("project-template/assets/fonts/DejaVuSans.ttf",
+                root.resolve("assets/fonts/DejaVuSans.ttf"), false);
     }
 
     private static void copyResource(String resource, Path target, boolean executable) throws IOException {
