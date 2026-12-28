@@ -26,6 +26,22 @@ public final class MapCanvas extends JPanel {
     private int clipboardWidth;
     private int clipboardHeight;
     private Point pasteAnchor;
+    private Element objectGroup;
+    private String objectType = "npc";
+    private java.util.function.BiConsumer<Integer, Integer> objectPlacer;
+
+    public void setObjectGroup(Element group) {
+        objectGroup = group;
+        repaint();
+    }
+
+    public void setObjectType(String type) {
+        objectType = type;
+    }
+
+    public void setObjectPlacer(java.util.function.BiConsumer<Integer, Integer> placer) {
+        objectPlacer = placer;
+    }
     private final java.util.Map<Element, int[]> gidCache = new java.util.IdentityHashMap<>();
     private long cachedVersion = -1;
 
@@ -96,6 +112,11 @@ public final class MapCanvas extends JPanel {
 
     private void start(MouseEvent e) {
         int[] cell = cellAt(e);
+        if (objectGroup != null) {
+            if (objectPlacer != null) objectPlacer.accept(cell[0], cell[1]);
+            repaint();
+            return;
+        }
         if (activeLayer == null || "1".equals(activeLayer.getAttribute("locked"))) return;
         if (tool == Tool.BRUSH || tool == Tool.ERASER) paintCell(cell[0], cell[1]);
         else if (tool == Tool.FILL) fill(cell[0], cell[1]);
@@ -240,6 +261,16 @@ public final class MapCanvas extends JPanel {
                     Math.min(dragStart.y, dragEnd.y) * tileHeight,
                     (Math.abs(dragEnd.x - dragStart.x) + 1) * tileWidth,
                     (Math.abs(dragEnd.y - dragStart.y) + 1) * tileHeight);
+        }
+        if (objectGroup != null) {
+            graphics.setColor(Color.CYAN);
+            for (Element object : TmxDocument.children(objectGroup, "object")) {
+                int ox = Integer.parseInt(object.getAttribute("x")) / tileWidth;
+                int oy = Integer.parseInt(object.getAttribute("y")) / tileHeight;
+                graphics.drawRect(ox * tileWidth, oy * tileHeight, tileWidth, tileHeight);
+                String type = TmxDocument.properties(object).getOrDefault("type", "?");
+                graphics.drawString(type, ox * tileWidth + 2, oy * tileHeight + 12);
+            }
         }
     }
 

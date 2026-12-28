@@ -55,6 +55,18 @@
                 description="Crea un mapa .tmx ortogonal vacío">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
+        <action id="com.gdxstudio.plugin.PlayFromMap"
+                class="com.gdxstudio.plugin.map.PlayFromMapAction"
+                text="Probar desde el mapa…"
+                description="Lanza el juego desde un punto concreto del mapa">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="com.gdxstudio.plugin.EditDialogs"
+                class="com.gdxstudio.plugin.map.EditDialogsAction"
+                text="Editar diálogos…"
+                description="Editor de diálogos con opciones y condiciones">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
         <action id="com.gdxstudio.plugin.BatchCaptures"
                 class="com.gdxstudio.plugin.BatchCapturesAction"
                 text="Capturas en lote…"

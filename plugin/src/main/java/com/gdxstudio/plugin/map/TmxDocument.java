@@ -251,6 +251,36 @@ public final class TmxDocument {
         Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
+    /** Añade un objeto a una capa de objetos y devuelve el elemento creado. */
+    public static Element addObject(Element group, int tileWidth, int tileHeight,
+                                    int tileX, int tileY, java.util.Map<String, String> properties) {
+        Element object = group.getOwnerDocument().createElement("object");
+        object.setAttribute("id", Integer.toString(nextObjectId(group)));
+        object.setAttribute("x", Integer.toString(tileX * tileWidth));
+        object.setAttribute("y", Integer.toString(tileY * tileHeight));
+        object.setAttribute("width", Integer.toString(tileWidth));
+        object.setAttribute("height", Integer.toString(tileHeight));
+        if (!properties.isEmpty()) {
+            Element props = group.getOwnerDocument().createElement("properties");
+            for (java.util.Map.Entry<String, String> entry : properties.entrySet()) {
+                Element property = group.getOwnerDocument().createElement("property");
+                property.setAttribute("name", entry.getKey());
+                property.setAttribute("value", entry.getValue());
+                props.appendChild(property);
+            }
+            object.appendChild(props);
+        }
+        group.appendChild(object);
+        return object;
+    }
+
+    private static int nextObjectId(Element group) {
+        int max = 0;
+        for (Element object : children(group, "object"))
+            max = Math.max(max, Integer.parseInt(object.getAttribute("id")));
+        return max + 1;
+    }
+
     /** Propiedades de un elemento como mapa (nombre → valor). */
     public static Map<String, String> properties(Element element) {
         Map<String, String> result = new LinkedHashMap<>();

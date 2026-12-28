@@ -15,6 +15,13 @@ public final class TmxEditorPanel extends JPanel {
     private final MapCanvas canvas;
     private final JList<String> layerList;
     private final java.util.List<Element> layers;
+    private final JComboBox<String> objectTypeCombo = new JComboBox<>(new String[]{"npc", "door", "chest", "spawn"});
+
+    private Element canvasObjectGroup() {
+        int index = layerList.getSelectedIndex();
+        return index >= 0 && "objectgroup".equals(layers.get(index).getTagName())
+                ? layers.get(index) : null;
+    }
 
     public TmxEditorPanel(Path file) throws Exception {
         super(new BorderLayout());
@@ -34,19 +41,38 @@ public final class TmxEditorPanel extends JPanel {
         add(new JScrollPane(canvas), BorderLayout.CENTER);
         add(palette(tilesets), BorderLayout.WEST);
         layers = new ArrayList<>(document.tileLayers());
+        layers.addAll(document.objectLayers());
         layerList = new JList<>(layers.stream().map(e -> e.getAttribute("name")).toArray(String[]::new));
         layerList.setCellRenderer(new DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean cellHasFocus) {
                 Element layer = layers.get(index);
                 String stateText = ("0".equals(layer.getAttribute("visible")) ? "[oculta] " : "")
-                        + ("1".equals(layer.getAttribute("locked")) ? "[bloqueada] " : "");
+                        + ("1".equals(layer.getAttribute("locked")) ? "[bloqueada] " : "")
+                        + ("objectgroup".equals(layer.getTagName()) ? "[objetos] " : "");
                 return super.getListCellRendererComponent(list, stateText + value, index, isSelected, cellHasFocus);
             }
         });
         layerList.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && layerList.getSelectedIndex() >= 0)
-                canvas.setActiveLayer(layers.get(layerList.getSelectedIndex()));
+            if (!e.getValueIsAdjusting() && layerList.getSelectedIndex() >= 0) {
+                Element layer = layers.get(layerList.getSelectedIndex());
+                if ("objectgroup".equals(layer.getTagName())) {
+                    canvas.setObjectGroup(layer);
+                    canvas.setActiveLayer(null);
+                } else {
+                    canvas.setObjectGroup(null);
+                    canvas.setActiveLayer(layer);
+                }
+            }
+        });
+        canvas.setObjectPlacer((x, y) -> {
+            Element group = canvasObjectGroup();
+            if (group == null) return;
+            java.util.Map<String, String> properties = new java.util.LinkedHashMap<>();
+            properties.put("type", objectTypeCombo.getSelectedItem().toString());
+            TmxDocument.addObject(group, state.document().tileWidth(), state.document().tileHeight(),
+                    x, y, properties);
+            canvas.refresh();
         });
         JPanel layersPanel = new JPanel(new BorderLayout());
         layersPanel.setBorder(BorderFactory.createTitledBorder("Capas"));
@@ -95,6 +121,9 @@ public final class TmxEditorPanel extends JPanel {
             default -> 1.0;
         }));
         toolbar.add(zoom);
+        toolbar.addSeparator();
+        toolbar.add(new JLabel("Objeto:"));
+        toolbar.add(objectTypeCombo);
         JButton save = new JButton("Guardar");
         save.addActionListener(e -> {
             try {

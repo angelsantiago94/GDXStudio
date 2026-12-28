@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":runtime"))
+    implementation(project(":rpg-runtime"))
     implementation(project(":renderer"))
     implementation(project(":export"))
     implementation(libs.gdx)
