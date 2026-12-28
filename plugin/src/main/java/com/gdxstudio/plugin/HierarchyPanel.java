@@ -26,6 +26,7 @@ import java.awt.dnd.DropTargetDropEvent;
 public final class HierarchyPanel extends JPanel {
     private final EditorState state;
     private final JTree tree;
+    private boolean refreshing;
 
     public HierarchyPanel(EditorState state) {
         this.state = state;
@@ -33,6 +34,7 @@ public final class HierarchyPanel extends JPanel {
         tree = new JTree(new DefaultTreeModel(new DefaultMutableTreeNode("vacío")));
         tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
         tree.addTreeSelectionListener(e -> {
+            if (refreshing) return; // setModel/setSelectionPath de refresh()
             Object selected = tree.getLastSelectedPathComponent();
             if (selected instanceof DefaultMutableTreeNode node && node.getUserObject() instanceof UiNode uiNode)
                 state.select(uiNode.id);
@@ -85,10 +87,15 @@ public final class HierarchyPanel extends JPanel {
     }
 
     public void refresh() {
-        DefaultMutableTreeNode root = toTreeNode(state.document().root);
-        tree.setModel(new DefaultTreeModel(root));
-        for (int i = 0; i < tree.getRowCount(); i++) tree.expandRow(i);
-        select(state.selectedNode() == null ? null : state.selectedNode().id);
+        refreshing = true;
+        try {
+            DefaultMutableTreeNode root = toTreeNode(state.document().root);
+            tree.setModel(new DefaultTreeModel(root));
+            for (int i = 0; i < tree.getRowCount(); i++) tree.expandRow(i);
+            select(state.selectedNode() == null ? null : state.selectedNode().id);
+        } finally {
+            refreshing = false;
+        }
     }
 
     private void select(String id) {
