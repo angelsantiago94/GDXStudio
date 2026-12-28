@@ -24,6 +24,11 @@ public final class UiEditor extends UserDataHolderBase implements FileEditor {
     }
 
     @Override
+    public @NotNull VirtualFile getFile() {
+        return file;
+    }
+
+    @Override
     public @NotNull JComponent getComponent() {
         return panel;
     }
