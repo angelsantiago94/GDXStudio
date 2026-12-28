@@ -68,7 +68,7 @@ public final class StageCapture {
     private UiNode captureActor(Actor actor) {
         UiNode node = new UiNode();
         node.type = typeOf(actor);
-        node.id = uniqueId(node.type, actor.getName());
+        node.id = uniqueId(node.type, actor.getName(), textOf(actor));
         if (!actor.isVisible()) node.props.put("visible", false);
         captureProps(actor, node);
         // TextButton y CheckBox extienden Table: se tratan como hojas antes.
@@ -108,11 +108,21 @@ public final class StageCapture {
         return name;
     }
 
-    private String uniqueId(String type, String name) {
-        String base = name != null && !name.isEmpty() ? name : type.toLowerCase();
+    private String uniqueId(String type, String name, String text) {
+        String base = name != null && !name.isEmpty() ? name : IdAssigner.baseId(type, text);
         int count = idCounts.getOrDefault(base, 0) + 1;
         idCounts.put(base, count);
         return count == 1 ? base : base + "_" + count;
+    }
+
+    /** Texto legible del actor para derivar ids (solo widgets con texto). */
+    private static String textOf(Actor actor) {
+        if (actor instanceof Label) return ((Label) actor).getText().toString();
+        if (actor instanceof TextButton) return ((TextButton) actor).getText().toString();
+        if (actor instanceof CheckBox) return ((CheckBox) actor).getText().toString();
+        if (actor instanceof TextField) return ((TextField) actor).getText();
+        if (actor instanceof Window) return ((Window) actor).getTitleLabel().getText().toString();
+        return null;
     }
 
     private void captureProps(Actor actor, UiNode node) {

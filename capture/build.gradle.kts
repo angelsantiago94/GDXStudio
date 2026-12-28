@@ -27,6 +27,5 @@ tasks.register<JavaExec>("runCapture") {
     mainClass.set("com.gdxstudio.capture.CaptureMain")
     systemProperty("capture.screen", "com.gdxstudio.capture.fixture.FixtureScreen")
     systemProperty("capture.out", layout.buildDirectory.file("capture/fixture.ui.json").get().asFile.absolutePath)
-    systemProperty("capture.width", "1280")
-    systemProperty("capture.height", "720")
+    systemProperty("capture.resolutions", "1280x720,800x480,1920x1080")
 }
