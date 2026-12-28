@@ -60,7 +60,7 @@ se edita con fluidez.
 **Aceptación:** dos mapas conectados, un NPC que entrega un objeto una sola
 vez y una puerta que requiere ese objeto, sin escribir código.
 
-## Fase 3 — Datos y combate
+## Fase 3 — Datos y combate ✅ (commit 09f36cd)
 
 - Tablas JSON: personajes, objetos, habilidades, enemigos y zonas de
   encuentro, con validación de referencias entre tablas y mapas.
