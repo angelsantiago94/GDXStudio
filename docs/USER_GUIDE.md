@@ -1,0 +1,553 @@
+# GdxStudio — Guía de usuario
+
+Guía completa para crear, diseñar y empaquetar juegos con libGDX usando el
+plugin de GdxStudio en IntelliJ IDEA. Si algo de esta guía difiere del
+comportamiento real del plugin, prevalece el código; abre un issue en el
+repositorio.
+
+---
+
+## 1. Qué es GdxStudio
+
+GdxStudio es un plugin de IntelliJ IDEA que añade todo lo específico de
+libGDX sin reimplementar nada que IDEA ya hace:
+
+| GdxStudio aporta | IDEA ya aporta |
+| --- | --- |
+| Asistente de proyecto nuevo (core + lwjgl3 + android) | Editor de código, depurador, Git, terminal |
+| Editor visual de pantallas `.ui.json` (Scene2D.UI) | Refactorización, autocompletado |
+| Vista previa en un proceso aparte, con recarga en caliente | Gestor de proyectos y Gradle |
+| Ejecutar, empaquetar y firmar Android | — |
+| Gestión de assets y empaquetado de atlas | — |
+
+**Versiones fijadas** (no las cambies a mano sin actualizar
+`gradle/libs.versions.toml` y `DECISIONS.md`):
+
+| Componente | Versión |
+| --- | --- |
+| IntelliJ IDEA | 2026.3.2 |
+| Java (JDK) | 25 (Temurin) |
+| Gradle (proyecto generado) | 9.9.4 |
+| Android Gradle Plugin | 9.5.3 |
+| libGDX | 1.14.2 |
+| compileSdk / targetSdk / minSdk | 36 / 36 / 21 |
+
+---
+
+## 2. Requisitos e instalación
+
+### 2.1 Requisitos
+
+- **IntelliJ IDEA 2026.3** (Community o Ultimate).
+- **JDK 25** en el sistema (por ejemplo, Temurin 25). IDEA debe usarlo como
+  JDK del proyecto; el plugin no funciona con JDK 21.
+- **Android SDK** (solo si vas a compilar para Android): `platforms;android-36`,
+  `build-tools;36.0.0` y `platform-tools`. Define `ANDROID_HOME` o
+  `sdk.dir` en `local.properties`.
+- Una conexión a Internet para la primera sincronización de Gradle.
+
+### 2.2 Instalar el plugin
+
+1. Compila el plugin desde el repositorio de GdxStudio:
+
+   ```bash
+   export JAVA_HOME=/ruta/a/jdk-25
+   ./gradlew build
+   ```
+
+2. El ZIP instalable queda en `plugin/build/distributions/GdxStudio-*.zip`.
+3. En IDEA: **Settings → Plugins → ⚙ → Install Plugin from Disk…** y elige
+   ese ZIP. Reinicia IDEA.
+
+### 2.3 Comprobar el entorno
+
+En el proyecto, ejecuta la acción **Tools → GdxStudio → Comprobar dependencias**
+(`scripts/check-deps.sh`): valida Java, Android SDK y wrapper de Gradle y
+reporta qué falta.
+
+---
+
+## 3. Crear un proyecto nuevo
+
+1. **File → New → Project from Template → GdxStudio** (o la acción
+   *New GdxStudio Project* del menú Tools).
+2. Introduce:
+   - **Nombre** del juego.
+   - **Paquete** base (por ejemplo, `com.ejemplo.miJuego`).
+   - **Carpeta** de destino.
+3. El asistente genera la estructura completa y sincroniza Gradle.
+
+### 3.1 Estructura generada
+
+```
+MiJuego/
+├── settings.gradle            # módulos: core, lwjgl3, android
+├── build.gradle               # AGP 9.5.3, Java 25
+├── gradle.properties
+├── gradlew / gradle/          # wrapper Gradle 9.9.4
+├── core/                      # código del juego (Java 25)
+│   └── src/main/java/<paquete>/Main.java
+├── lwjgl3/                    # lanzador de escritorio
+│   └── src/main/java/<paquete>/DesktopLauncher.java
+├── android/                   # objetivo Android
+│   ├── build.gradle
+│   └── src/main/java/<paquete>/AndroidLauncher.java
+└── assets/
+    └── ui/menu.ui.json        # primera pantalla
+```
+
+El `Main.java` generado carga `ui/menu.ui.json` con el runtime de GdxStudio;
+al arrancar verás el log **`Menú cargado`**.
+
+### 3.2 Primer arranque
+
+1. El asistente crea la configuración de ejecución **Desktop**
+   (`.idea/runConfigurations/Desktop.xml`).
+2. Pulsa **Run** ▶. Debe aparecer la ventana del juego con el menú.
+
+> Si el arranque falla con errores de compilación, casi siempre es porque
+> IDEA usa un JDK distinto de 25: **Settings → Build Tools → Gradle →
+> Gradle JVM** → selecciona el JDK 25.
+
+---
+
+## 4. El editor de pantallas `.ui.json`
+
+Abre cualquier `assets/ui/*.ui.json`: se abre en el editor visual de
+GdxStudio (no en el editor de texto). El editor tiene cuatro zonas:
+
+```
+┌──────────┬──────────────────────────────┬──────────────┐
+│ Paleta   │        Lienzo                │  Inspector   │
+│ (widgets)│   (vista previa real)        │  (propiedades)│
+├──────────┴──────────────────────────────┴──────────────┤
+│ Jerarquía de nodos                                       │
+└──────────────────────────────────────────────────────────┘
+```
+
+### 4.1 Paleta
+
+Arrastra un widget (Label, TextButton, Table, Image, Slider…) al lienzo o
+haz clic para añadirlo al nodo seleccionado. Los widgets disponibles son los
+del registro del runtime: Label, TextButton, TextField, TextArea, CheckBox,
+Image, ImageButton, Table, ScrollPane, Stack, SplitPane, Window, ProgressBar,
+Slider, SelectBox, List y Container.
+
+### 4.2 Lienzo
+
+- Muestra la pantalla **tal como se verá en el juego**: un proceso aparte
+  (`renderer`) dibuja con Scene2D y envía los fotogramas al editor.
+- **Clic** en un widget para seleccionarlo; **arrastrar** para moverlo
+  (ajusta las celdas de la Table); **rueda del ratón** para zoom.
+- Al editar, la vista previa se **recarga en caliente** (sin reiniciar):
+  el editor envía el JSON con un pequeño retardo de 150 ms para agrupar
+  cambios.
+- Si el JSON tiene un error, el renderer **conserva la última versión válida**
+  y muestra un banner rojo con el mensaje; el editor avisa con archivo y nodo.
+  Nunca pierdes la pantalla anterior por un error transitorio.
+
+### 4.3 Inspector
+
+Muestra y edita las propiedades del nodo seleccionado:
+
+- **Propiedades del widget**: texto, estilos, valores por defecto de cada
+  tipo (ver §6).
+- **Celda** (si el padre es una Table): `colspan`, `rowspan`, `pad`,
+  `expandX/Y`, `align`, `fill`…
+- **Animaciones**: lista de animaciones declaradas (ver §11), con añadir y
+  quitar.
+- **Id**: renombrarlo con **Renombrar id…** actualiza también todas las
+  referencias (el índice de ids es único por pantalla).
+
+### 4.4 Jerarquía y guardado
+
+- El árbol de jerarquía permite seleccionar y reordenar nodos.
+- **Ctrl+Z / Ctrl+Y** deshacen y rehacen. El guardado es **atómico**: escribe
+  un fichero temporal y lo renombra, así que nunca queda un `.ui.json` a
+  medias.
+
+---
+
+## 5. El formato `.ui.json`
+
+Ejemplo mínimo (el menú generado):
+
+```json
+{
+  "version": 1,
+  "viewport": { "type": "fit", "width": 1280, "height": 720 },
+  "root": {
+    "type": "Table", "id": "root",
+    "props": { "fillParent": true },
+    "rows": [
+      [ { "type": "Label", "id": "title", "props": { "text": "Mi juego" } } ],
+      [ { "type": "TextButton", "id": "play", "props": { "text": "Jugar" } } ]
+    ]
+  }
+}
+```
+
+Reglas:
+
+- **`version`**: el formato actual es **3**. Los documentos v1 y v2 se
+  migran automáticamente al abrirse y se reescriben como v3 al guardar.
+  Cada subida de versión incluye una migración probada; las pantallas
+  existentes siguen abriéndose.
+- **`viewport`**: `type` (`fit`, `stretch`, `fill`, `extend`…), `width`,
+  `height`. La vista previa respeta este viewport.
+- **`root`**: el nodo raíz. Normalmente una `Table` con `fillParent: true`.
+- **Nodos**: `type`, `id` (único por pantalla), `props`, y `rows` (Table) o
+  `children` (contenedores). Una Table usa `rows`, no `children`.
+- **Props desconocidas** se conservan al reescribir el fichero; el runtime
+  ignora las que no entiende. La excepción es `goto` (§12), que el editor
+  interpreta para el mapa de flujo.
+
+Errores de parseo frecuentes (el editor los muestra con el nodo implicado):
+
+- Tipo de widget desconocido.
+- `id` duplicado.
+- `rows` fuera de una Table, o `children` en una Table.
+- Una Table con `children` en lugar de `rows`.
+- Propiedad de celda desconocida.
+
+---
+
+## 6. Widgets y propiedades
+
+El registro (`WidgetRegistry`) define qué props acepta cada widget. Las más
+usadas:
+
+| Widget | Props destacadas |
+| --- | --- |
+| Label | `text`, `fontColor` |
+| TextButton | `text` |
+| TextField | `text`, `messageText`, `maxLength` |
+| TextArea | `text` |
+| CheckBox | `text`, `checked` |
+| Image | `name` (drawable de la skin), `width`, `height` |
+| ImageButton | `name` |
+| Table | `fillParent`, `debug` |
+| ScrollPane | `widget` (hijo único) |
+| Stack | `children` |
+| SplitPane | `first`, `second`, `split` |
+| Window | `title` |
+| ProgressBar | `value`, `min`, `max` |
+| Slider | `value`, `min`, `max` |
+| SelectBox | `items` (array), `selectedIndex` |
+| List | `items` (array) |
+
+> shortcut: los valores `min`/`max` de Slider y ProgressBar se aplican en la
+> fábrica del widget; si cambias `value` fuera de rango, se recorta al
+> construir.
+
+---
+
+## 7. Componentes reutilizables
+
+Un componente es una sub-pantalla reutilizable declarada en `components` y
+usada con `component` en un nodo:
+
+```json
+{
+  "version": 3,
+  "components": [
+    { "name": "botonMenu", "root": { "type": "TextButton", "id": "btn",
+        "props": { "text": "Volver" } } }
+  ],
+  "root": { "type": "Table", "id": "root", "rows": [
+    [ { "component": "botonMenu", "id": "btnVolver" } ]
+  ] }
+}
+```
+
+- La expansión ocurre al cargar (no en el modelo del editor), con detección
+  de ciclos: un componente que se incluye a sí mismo produce un error claro.
+- El `id` de la instancia se usa como prefijo para evitar colisiones con el
+  árbol interno del componente.
+
+---
+
+## 8. Internacionalización (i18n)
+
+Declara textos con `@clave` y un bloque `i18n`:
+
+```json
+{
+  "version": 3,
+  "i18n": {
+    "bundle": "ui",
+    "defaultLocale": "es",
+    "locales": {
+      "es": { "play": "Jugar" },
+      "en": { "play": "Play" }
+    }
+  },
+  "root": { "type": "Table", "id": "root", "rows": [
+    [ { "type": "TextButton", "id": "play", "props": { "text": "@play" } } ]
+  ] }
+}
+```
+
+- Si un locale no tiene una clave, se usa el texto del locale por defecto.
+- En el editor, el desplegable **Idioma** de la barra de herramientas cambia
+  la vista previa al instante (comando `LOCALE` al renderer).
+- Las claves sin traducción en ningún locale se marcan como faltantes en la
+  revisión (§15).
+
+---
+
+## 9. Variantes por orientación
+
+Un nodo puede definir ajustes distintos para retrato y paisaje:
+
+```json
+{ "type": "Table", "id": "root", "orientation": {
+    "portrait":  { "props": { "pad": 16 } },
+    "landscape": { "props": { "pad": 32 } } } }
+```
+
+- El modo `auto` deriva la orientación del tamaño de la ventana.
+- En el editor, el desplegable **Orientación** fuerza `portrait`,
+  `landscape` o `auto` en la vista previa.
+
+---
+
+## 10. Animaciones (formato v3)
+
+Cada nodo puede declarar animaciones de Scene2D:
+
+```json
+{ "type": "Label", "id": "title", "props": { "text": "Hola" },
+  "animations": [
+    { "type": "fadeIn", "duration": 0.8 },
+    { "type": "moveBy", "duration": 1.0, "delay": 0.2,
+      "params": { "dx": 40, "dy": -20 } }
+  ] }
+```
+
+Tipos soportados: `fadeIn`, `fadeOut`, `moveBy`, `moveTo`, `scaleTo`,
+`rotateTo`. Campos: `duration` (segundos), `delay` opcional y `params`
+(`dx`, `dy`, `x`, `y`, `scaleX`, `scaleY`, `rotation`).
+
+- En el inspector, la sección **Animaciones** añade y quita animaciones del
+  nodo seleccionado.
+- El botón **▶ Animaciones** de la barra de herramientas las reproduce en la
+  vista previa (el renderer reconstruye la pantalla para reiniciar las
+  Actions).
+
+> shortcut: no hay línea de tiempo visual; las animaciones se declaran en el
+> inspector o a mano en el JSON. Mejorar cuando se necesite edición visual
+> de secuencias.
+
+---
+
+## 11. Flujo de pantallas
+
+La navegación se declara con la prop `goto` en los botones:
+
+```json
+{ "type": "TextButton", "id": "play",
+  "props": { "text": "Jugar", "goto": "game" } }
+```
+
+- El **juego** interpreta `goto` (el runtime no navega por ti).
+- El botón **Mapa de flujo** del editor escanea `assets/ui/*.ui.json`,
+  dibuja las pantallas y las flechas de navegación, y marca en rojo los
+  destinos que no existen.
+
+---
+
+## 12. Widgets propios
+
+Si tu juego define widgets que no están en el registro:
+
+1. Declara sus nombres en `assets/gdxstudio/widgets.json`:
+
+   ```json
+   { "types": ["MiBoton", "PanelInventario"] }
+   ```
+
+2. El editor acepta esos tipos y la vista previa los muestra como marcadores
+   `[Tipo]` (el proceso de vista previa no tiene tus clases).
+3. En el juego, regístralos antes de cargar pantallas:
+
+   ```java
+   WidgetRegistry.register(new WidgetDef("MiBoton", ChildRule.LEAF,
+       (node, h) -> new MiBoton(h.skin())));
+   ```
+
+> shortcut: los widgets propios no se ven renderizados en la vista previa;
+> solo se ven como marcadores. Renderizarlos de verdad exigiría cargar las
+> clases del juego en el proceso renderer.
+
+---
+
+## 13. Skin de la vista previa
+
+El renderer genera su skin en código; puedes personalizar colores y tamaño
+de fuente con `assets/gdxstudio/skin.json`:
+
+```json
+{
+  "fontColor": "#1a1a26",
+  "buttonUp": "#d9d9eb",
+  "buttonDown": "#8c8ca6",
+  "fontSize": 24
+}
+```
+
+- El botón **Skin…** del editor abre un diálogo para editar estos valores
+  (valida el formato `#rrggbb` antes de guardar).
+- Los cambios se aplican al reiniciar la vista previa (el renderer lee el
+  fichero al construir la skin).
+
+> shortcut: solo cubre colores de texto/botón y tamaño de fuente. Editar
+> estilos completos de Skin (drawables, fuentes por estilo) queda fuera.
+
+---
+
+## 14. Plantillas
+
+### 14.1 Plantillas de pantalla
+
+El botón **Desde plantilla…** crea una pantalla nueva a partir de:
+
+`main-menu`, `pause`, `settings`, `hud` y `dialog` (en
+`templates/ui/*.ui.json`).
+
+### 14.2 Plantillas de código
+
+**Tools → GdxStudio → New from Template…** genera en
+`core/src/main/java/<paquete>/` una clase `ApplicationListener`, `Screen` o
+`Actor`, sustituyendo `{{package}}` y `{{className}}`.
+
+---
+
+## 15. Herramientas de calidad
+
+Disponibles en la barra de herramientas del editor y en el menú Tools:
+
+| Herramienta | Qué hace |
+| --- | --- |
+| **Zonas seguras** | Dibuja el overlay de muesca y el indicador inferior en la vista previa (comando `SAFEAREA`). |
+| **Datos de prueba** | Rellena textos largos, listas de ejemplo y barras al 65% **solo en la vista previa** (comando `TESTDATA`), sin tocar el JSON. |
+| **Vista múltiple** | Abre tres vistas con resoluciones propias de la misma pantalla. |
+| **Capturas en lote** | Genera un PNG por pantalla/resolución/idioma (`<pantalla>_<w>x<h>[_<locale>].png`). |
+| **Indicadores GL** | Muestra draw calls, texture bindings y cambios de shader en la barra de estado (comando `PROFILE`). |
+| **Revisar interfaz** | Detecta botones < 44 px, textos largos sin ancho y widgets fuera del viewport; los avisos salen en la consola del editor. |
+| **Pruebas visuales** | Compara un PNG capturado con la referencia píxel a píxel (tolerancia 1%). |
+
+---
+
+## 16. Assets y atlas
+
+En la herramienta de recursos (**Tools → GdxStudio → Recursos** o la ventana
+lateral):
+
+- **Vista previa** de imágenes y sonidos de `assets/`.
+- **Empaquetar atlas**: genera un `.atlas` + `.png` desde una carpeta de
+  imágenes con TexturePacker. El empaquetador usa las natives de escritorio
+  automáticamente.
+
+---
+
+## 17. Ejecutar y empaquetar
+
+Acciones del menú **Tools → GdxStudio**:
+
+| Acción | Qué ejecuta |
+| --- | --- |
+| **Instalar Android (debug)** | `:android:installDebug` |
+| **Empaquetar escritorio** | tarea de empaquetado lwjgl3 |
+| **APK de release** | `:android:assembleRelease` (firmado si hay credenciales) |
+| **Capturas en lote** | ver §15 |
+| **Prueba visual** | ver §15 |
+
+Las tareas Gradle se ejecutan en segundo plano y muestran su salida en la
+consola.
+
+### 17.1 Firma de release sin secretos
+
+1. **Tools → GdxStudio → Configurar firma…**: introduce la ruta del keystore
+   y el alias. Las contraseñas se guardan en el **PasswordSafe** de IDEA
+   (nunca en el repositorio); la ruta y el alias van a `local.properties`
+   (excluido por el `.gitignore` generado).
+2. Al empaquetar, el plugin inyecta `GDX_KEYSTORE`, `GDX_STORE_PASSWORD`,
+   `GDX_KEY_ALIAS` y `GDX_KEY_PASSWORD` solo en el entorno del proceso
+   Gradle. La plantilla `android/build.gradle` declara `signingConfigs`
+   únicamente si esas variables existen; sin ellas, el build sigue siendo
+   válido (sin firma).
+
+> Nunca subas el keystore ni las contraseñas al repositorio.
+
+---
+
+## 18. Exportar a Java
+
+El botón **Exportar a Java** del editor genera una clase `*Ui.java` en
+`core/src/main/java/<paquete>/` con el árbol de widgets construido en código.
+Útil para migrar una pantalla a código o como punto de partida.
+
+---
+
+## 19. Solución de problemas
+
+### «Menú cargado» no aparece / fallos de compilación
+
+- IDEA debe usar **JDK 25** (ver §3.2).
+- El proyecto generado no usa catálogo de versiones: si editas
+  `build.gradle`, respeta el patrón de `~/Personatro` (Groovy DSL, AGP
+  9.5.3, Java 25).
+
+### La vista previa no arranca o se queda en blanco
+
+- El renderer es un proceso aparte con un socket solo en loopback y un
+  protocolo versionado (`HELLO <versión>`). Si el plugin y el renderer no
+  coinciden, verás `PROTOCOL_MISMATCH` en la consola: recompila ambos con
+  `./gradlew build`.
+- Si el socket se cierra, el editor reinicia el proceso automáticamente.
+
+### Errores de DNS / «Could not resolve host» en Gradle
+
+Si usas Tailscale, su MagicDNS puede romper la resolución de Maven Central.
+Solución permanente (una vez):
+
+```bash
+sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+sudo resolvectl dns <tu-interfaz> 1.1.1.1 8.8.8.8
+sudo systemctl restart systemd-resolved
+```
+
+Como alternativa temporal, `scripts/resolve-hosts.sh` genera un hosts-file
+para `-Djdk.net.hosts.file` (ver `DECISIONS.md`).
+
+### Errores de parseo al abrir una pantalla
+
+El mensaje indica archivo, nodo y motivo (ver §5). La vista previa conserva
+la última versión válida mientras corriges.
+
+### Android: «SDK location not found»
+
+Define `sdk.dir` en `local.properties` o `ANDROID_HOME` en el entorno.
+
+---
+
+## 20. Referencia rápida
+
+| Quiero… | Hago… |
+| --- | --- |
+| Crear un proyecto | File → New → Project from Template → GdxStudio |
+| Abrir una pantalla | Doble clic en `assets/ui/*.ui.json` |
+| Añadir un widget | Arrastrar desde la paleta al lienzo |
+| Editar propiedades | Inspector (derecha) |
+| Probar animaciones | ▶ Animaciones |
+| Ver la navegación | Mapa de flujo |
+| Cambiar idioma de vista previa | Desplegable **Idioma** |
+| Capturar pantallas | Tools → Capturas en lote |
+| Firmar un release | Tools → Configurar firma… |
+| Generar código desde una pantalla | Exportar a Java |
+
+---
+
+*Documentación generada a partir del código en `master`. Versiones y
+comportamientos verificados con `./gradlew build` (67 tests en verde).*

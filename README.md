@@ -5,6 +5,7 @@ en proceso aparte, recarga en caliente y empaquetado, sin reimplementar editor,
 depurador ni Git.
 
 - Diseño y especificaciones (fuente de verdad): [`docs/DESIGN.md`](docs/DESIGN.md)
+- **Guía de usuario completa**: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)
 - Plan de ejecución por fases: [`PLAN.md`](PLAN.md)
 - Decisiones y entorno: [`DECISIONS.md`](DECISIONS.md)
 - Versiones fijadas: [`gradle/libs.versions.toml`](gradle/libs.versions.toml)
