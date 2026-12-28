@@ -236,6 +236,12 @@ usadas:
 | SelectBox | `items` (array), `selectedIndex` |
 | List | `items` (array) |
 
+Props globales (cualquier widget): `visible` y `draggable`. Con
+`"draggable": true` el actor se puede arrastrar con el puntero
+(`DragActor`); las zonas de drop se resuelven en código con
+`UiScreen.find(id, ...)`. No usar dentro de `Table`: el layout
+reposiciona el actor.
+
 > shortcut: los valores `min`/`max` de Slider y ProgressBar se aplican en la
 > fábrica del widget; si cambias `value` fuera de rango, se recorta al
 > construir.

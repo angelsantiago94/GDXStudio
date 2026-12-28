@@ -61,10 +61,17 @@ Compilar Personatro (`:core` + desktop) y probar bajo Xvfb: las 3
 pestañas, confirmaciones Sí/No, stepper de volumen y SÍ/NO de
 pantalla completa, con y sin `inGame`.
 
-## Decisiones pendientes del usuario
+## Estado
 
-1. **Skin en código** (recomendado: sin pipeline nuevo) o `skin.json`
-   con el SkinEditor de GdxStudio.
-2. **Área central**: reconstrucción por pestaña (como hoy) o un
-   documento con las 3 pestañas y visibilidad por `find(id)`.
-3. **Triángulo activo**: mantener con `Bal.tri` (recomendado).
+Migración aplicada en Personatro (`1.3-import`, commit `a6a6d74`):
+`SettingsModal` usa `Table` + `TextButton`/`Label` reales con
+`PersonatroSkin` (estilos en código, NinePatch redondeados). Los
+handlers y la máquina de estados son idénticos; fondo y triángulo
+siguen en `Bal.*`. Verificado: `:core` y `:lwjgl3` compilan y el
+escritorio arranca bajo Xvfb; la revisión visual de las pestañas
+queda pendiente en Fedora. La adopción de `.ui.json` (fases 2–3
+originales) queda pendiente de una vía de consumo del runtime
+(`includeBuild` a ruta absoluta no es portable).
+
+Decisiones tomadas (por generalidad): Skin en código, reconstrucción
+por pestaña, triángulo con `Bal.tri`.
