@@ -107,6 +107,9 @@ public final class UiLoader {
                     e.getValue().setter.accept(actor, node.props.get(e.getKey()));
             }
             if (node.props.containsKey("visible")) actor.setVisible((Boolean) node.props.get("visible"));
+            if (node.props.containsKey("style")) applyStyle(actor, (String) node.props.get("style"), helper.skin());
+            if (node.props.containsKey("fontScale"))
+                applyFontScale(actor, ((Number) node.props.get("fontScale")).floatValue());
             if (Boolean.TRUE.equals(node.props.get("draggable")))
                 actor.addListener(new com.gdxstudio.runtime.ui.DragActor());
             if (byId.put(node.id, actor) != null) throw new UiException("id duplicado: '" + node.id + "'");
@@ -117,6 +120,41 @@ public final class UiLoader {
         } catch (RuntimeException e) {
             throw new UiException("nodo '" + node.id + "' (tipo '" + node.type + "'): " + e.getMessage(), e);
         }
+    }
+
+    /** Aplica la prop global {@code style}: nombre de estilo en la Skin. */
+    static void applyStyle(Actor actor, String name, Skin skin) {
+        if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Label)
+            ((com.badlogic.gdx.scenes.scene2d.ui.Label) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle.class));
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.TextButton)
+            ((com.badlogic.gdx.scenes.scene2d.ui.TextButton) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle.class));
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.CheckBox)
+            ((com.badlogic.gdx.scenes.scene2d.ui.CheckBox) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.CheckBox.CheckBoxStyle.class));
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.TextField)
+            ((com.badlogic.gdx.scenes.scene2d.ui.TextField) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle.class));
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Slider)
+            ((com.badlogic.gdx.scenes.scene2d.ui.Slider) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle.class));
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.ProgressBar)
+            ((com.badlogic.gdx.scenes.scene2d.ui.ProgressBar) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle.class));
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Window)
+            ((com.badlogic.gdx.scenes.scene2d.ui.Window) actor)
+                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle.class));
+        else throw new UiException("La prop 'style' no aplica a " + actor.getClass().getSimpleName());
+    }
+
+    /** Aplica la prop global {@code fontScale} a Label y TextButton. */
+    static void applyFontScale(Actor actor, float scale) {
+        if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Label)
+            ((com.badlogic.gdx.scenes.scene2d.ui.Label) actor).setFontScale(scale);
+        else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.TextButton)
+            ((com.badlogic.gdx.scenes.scene2d.ui.TextButton) actor).getLabel().setFontScale(scale);
+        else throw new UiException("La prop 'fontScale' no aplica a " + actor.getClass().getSimpleName());
     }
 
     /** Aplica las propiedades de celda de un nodo hijo de Table. */
