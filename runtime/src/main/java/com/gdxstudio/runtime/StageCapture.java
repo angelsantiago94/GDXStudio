@@ -169,11 +169,13 @@ public final class StageCapture {
         if (cell.getPadBottom() != 0) props.put("padBottom", num(cell.getPadBottom()));
         if (cell.getPadLeft() != 0) props.put("padLeft", num(cell.getPadLeft()));
         if (cell.getPadRight() != 0) props.put("padRight", num(cell.getPadRight()));
-        if (cell.getFillX() != null) props.put("fillX", true);
-        if (cell.getFillY() != null) props.put("fillY", true);
+        // Los valores por defecto de Cell en 1.14.2 son fillX/fillY = 1f y
+        // align = 1 (centro): no se capturan para no ensuciar el documento.
+        if (cell.getFillX() != null && cell.getFillX() != 1f) props.put("fillX", true);
+        if (cell.getFillY() != null && cell.getFillY() != 1f) props.put("fillY", true);
         if (cell.getExpandX() != null && cell.getExpandX() > 0) props.put("expandX", true);
         if (cell.getExpandY() != null && cell.getExpandY() > 0) props.put("expandY", true);
-        if (cell.getAlign() != null && cell.getAlign() != 0) props.put("align", cell.getAlign());
+        if (cell.getAlign() != null && cell.getAlign() != 1) props.put("align", cell.getAlign());
         if (cell.getColspan() != null && cell.getColspan() > 1) props.put("colspan", cell.getColspan());
         return props.isEmpty() ? null : props;
     }

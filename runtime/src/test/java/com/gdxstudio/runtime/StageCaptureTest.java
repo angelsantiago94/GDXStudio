@@ -107,7 +107,7 @@ class StageCaptureTest {
         UiNode playNode = doc.root.rows.get(1).get(0);
         assertEquals("btn_jugar", playNode.id);
         assertEquals("Jugar", playNode.props.get("text"));
-        assertEquals(true, playNode.cell.get("fillX"));
+        assertEquals(true, playNode.cell.get("expandX"));
         UiNode musicNode = doc.root.rows.get(1).get(1);
         assertEquals("Música", musicNode.props.get("text"));
         assertEquals(true, musicNode.props.get("checked"));

@@ -72,19 +72,20 @@ public final class UiSerializer {
             out.append(inner).append("\"component\": ").append(quote(node.component)).append(",\n");
         out.append(inner).append("\"id\": ").append(quote(node.id));
         StringBuilder props = new StringBuilder();
+        boolean[] firstEntry = {true};
         WidgetDef def = WidgetRegistry.lookup(node.type);
         if (def != null) {
             for (Map.Entry<String, PropDef> e : def.props.entrySet()) {
                 if (node.props.containsKey(e.getKey()) && !isDefault(node.props.get(e.getKey()), e.getValue().defaultValue))
-                    props.append("\n").append(inner).append("  ").append(quote(e.getKey())).append(": ").append(value(node.props.get(e.getKey())));
+                    appendProp(props, inner, firstEntry, e.getKey(), node.props.get(e.getKey()));
             }
             for (Map.Entry<String, Object> e : node.props.entrySet()) {
                 if (!def.props.containsKey(e.getKey()))
-                    props.append("\n").append(inner).append("  ").append(quote(e.getKey())).append(": ").append(value(e.getValue()));
+                    appendProp(props, inner, firstEntry, e.getKey(), e.getValue());
             }
         } else {
             for (Map.Entry<String, Object> e : node.props.entrySet())
-                props.append("\n").append(inner).append("  ").append(quote(e.getKey())).append(": ").append(value(e.getValue()));
+                appendProp(props, inner, firstEntry, e.getKey(), e.getValue());
         }
         if (props.length() > 0)
             out.append(",\n").append(inner).append("\"props\": {").append(props).append("\n").append(inner).append("}");
@@ -159,6 +160,13 @@ public final class UiSerializer {
             writeValue(out, e.getValue(), indent + 1);
         }
         out.append("\n").append(pad).append("}");
+    }
+
+    private static void appendProp(StringBuilder props, String inner, boolean[] first,
+                                   String key, Object v) {
+        if (!first[0]) props.append(",");
+        props.append("\n").append(inner).append("  ").append(quote(key)).append(": ").append(value(v));
+        first[0] = false;
     }
 
     private static boolean isDefault(Object value, Object def) {

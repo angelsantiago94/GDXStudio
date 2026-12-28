@@ -5,4 +5,4 @@ pluginManagement {
     }
 }
 rootProject.name = "GdxStudio"
-include(":runtime", ":plugin", ":renderer", ":export", ":sample", ":rpg-runtime")
+include(":runtime", ":plugin", ":renderer", ":export", ":sample", ":rpg-runtime", ":capture")
