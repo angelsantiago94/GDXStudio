@@ -306,13 +306,26 @@ public class RendererClient extends JPanel {
     }
 
     private String findFont() {
-        for (String candidate : new String[]{
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                "/usr/share/fonts/TTF/DejaVuSans.ttf",
-                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"}) {
-            if (Files.exists(Path.of(candidate))) return candidate;
+        for (String dir : new String[]{"/usr/share/fonts", "/usr/local/share/fonts",
+                System.getProperty("user.home") + "/.local/share/fonts"}) {
+            Path base = Path.of(dir);
+            if (!Files.isDirectory(base)) continue;
+            try (var stream = Files.walk(base, 4)) {
+                String found = stream.filter(p -> p.getFileName().toString().equals("DejaVuSans.ttf"))
+                        .findFirst().map(Path::toString).orElse(null);
+                if (found != null) return found;
+            } catch (IOException ignored) {
+            }
         }
-        return null;
+        // Respaldo: la fuente empaquetada con el plugin (project-template).
+        try (var in = getClass().getResourceAsStream("/project-template/assets/fonts/DejaVuSans.ttf")) {
+            if (in == null) return null;
+            Path target = Files.createTempFile("gdxstudio-DejaVuSans", ".ttf");
+            Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return target.toString();
+        } catch (IOException ignored) {
+            return null;
+        }
     }
 
     public void shutdown() {
