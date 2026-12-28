@@ -126,26 +126,35 @@ public final class UiLoader {
     static void applyStyle(Actor actor, String name, Skin skin) {
         if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Label)
             ((com.badlogic.gdx.scenes.scene2d.ui.Label) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle.class));
         else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.TextButton)
             ((com.badlogic.gdx.scenes.scene2d.ui.TextButton) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle.class));
         else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.CheckBox)
             ((com.badlogic.gdx.scenes.scene2d.ui.CheckBox) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.CheckBox.CheckBoxStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.CheckBox.CheckBoxStyle.class));
         else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.TextField)
             ((com.badlogic.gdx.scenes.scene2d.ui.TextField) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle.class));
         else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Slider)
             ((com.badlogic.gdx.scenes.scene2d.ui.Slider) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle.class));
         else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.ProgressBar)
             ((com.badlogic.gdx.scenes.scene2d.ui.ProgressBar) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.ProgressBar.ProgressBarStyle.class));
         else if (actor instanceof com.badlogic.gdx.scenes.scene2d.ui.Window)
             ((com.badlogic.gdx.scenes.scene2d.ui.Window) actor)
-                    .setStyle(skin.get(name, com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle.class));
+                    .setStyle(styleOf(skin, name, com.badlogic.gdx.scenes.scene2d.ui.Window.WindowStyle.class));
         else throw new UiException("La prop 'style' no aplica a " + actor.getClass().getSimpleName());
+    }
+
+    /** shortcut: estilo nombrado ausente -> cae a 'default' (vista previa sin skin completa). */
+    private static <T> T styleOf(Skin skin, String name, Class<T> type) {
+        try {
+            return skin.get(name, type);
+        } catch (Exception missing) {
+            return skin.get("default", type);
+        }
     }
 
     /** Aplica la prop global {@code fontScale} a Label y TextButton. */
