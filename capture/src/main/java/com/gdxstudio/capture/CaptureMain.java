@@ -6,6 +6,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.gdxstudio.runtime.ImportReport;
 import com.gdxstudio.runtime.StageCapture;
 import com.gdxstudio.runtime.UiSerializer;
 
@@ -56,11 +57,12 @@ public final class CaptureMain {
                 Files.createDirectories(out.getParent());
                 Files.writeString(out, UiSerializer.serialize(result.document));
                 Path report = Paths.get(out.toString() + ".report.txt");
-                StringBuilder text = new StringBuilder("Captura de " + screenClass + "\n");
-                if (result.warnings.isEmpty()) text.append("Sin avisos.\n");
-                for (String warning : result.warnings) text.append("- ").append(warning).append('\n');
-                Files.writeString(report, text.toString());
-                Gdx.app.log("Capture", "Escrito " + out + " (" + result.warnings.size() + " avisos)");
+                // Sin Skin conocida: el chequeo de estilos queda fuera (F2
+                // lo cubre cuando la pantalla expone su Skin).
+                ImportReport importReport = ImportReport.analyze(stage, null, result);
+                Files.writeString(report, "Captura de " + screenClass + "\n"
+                        + importReport.toText());
+                Gdx.app.log("Capture", "Escrito " + out + " (" + importReport.entries().size() + " incidencias)");
             } catch (Exception e) {
                 throw new RuntimeException("Captura fallida", e);
             } finally {
