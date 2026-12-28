@@ -5,6 +5,8 @@ dependencies {
     implementation(libs.gdx)
     implementation(libs.gdx.backend.lwjgl3)
     implementation("com.badlogicgames.gdx:gdx-platform:1.14.2:natives-desktop")
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.withType<Test> { useJUnitPlatform() }
