@@ -1,0 +1,21 @@
+{
+  "items": [
+    { "id": "espada", "kind": "weapon", "power": 5 },
+    { "id": "escudo", "kind": "armor", "power": 3 },
+    { "id": "pocion", "kind": "heal", "power": 10 }
+  ],
+  "skills": [
+    { "id": "tajo", "power": 15 },
+    { "id": "golpe_duro", "power": 22 }
+  ],
+  "enemies": [
+    { "id": "slime", "level": 1, "hp": 12, "atk": 4, "def": 1, "exp": 100, "skills": ["tajo"] }
+  ],
+  "characters": [
+    { "id": "heroe", "level": 1, "hp": 30, "atk": 10, "def": 3,
+      "skills": ["tajo", "golpe_duro"], "weapon": "espada", "armor": "escudo" }
+  ],
+  "zones": [
+    { "id": "ruta1", "map": "ruta1", "enemies": ["slime"] }
+  ]
+}

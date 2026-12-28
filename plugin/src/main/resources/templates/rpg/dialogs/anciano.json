@@ -1,0 +1,11 @@
+{
+  "id": "anciano",
+  "lines": [
+    { "speaker": "Anciano", "text": "@anciano_hola" },
+    { "speaker": "Anciano", "text": "@anciano_consejo" }
+  ],
+  "options": [
+    { "label": "@pedir_llave", "condition": "not:has:llave", "goto": "dar_llave" },
+    { "label": "@gracias", "goto": null }
+  ]
+}

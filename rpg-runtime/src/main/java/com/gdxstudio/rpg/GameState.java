@@ -8,6 +8,14 @@ public final class GameState {
     private final Map<String, Object> variables = new LinkedHashMap<>();
     private final Map<String, Integer> inventory = new LinkedHashMap<>();
 
+    public Map<String, Object> variables() {
+        return variables;
+    }
+
+    public Map<String, Integer> inventory() {
+        return inventory;
+    }
+
     public Object getVar(String name) {
         return variables.get(name);
     }
