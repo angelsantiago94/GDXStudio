@@ -185,14 +185,39 @@ public class RendererClient extends JPanel {
         }
     }
 
+    /** Busca renderer-*-all.jar junto al jar del plugin (CodeSource puede ser null). */
+    private static Path locateRendererJar() {
+        java.util.List<Path> candidates = new java.util.ArrayList<>();
+        try {
+            java.net.URL location = RendererClient.class.getProtectionDomain().getCodeSource().getLocation();
+            if (location != null) candidates.add(Path.of(location.toURI()).getParent());
+        } catch (Exception ignored) {
+        }
+        try {
+            java.net.URL resource = RendererClient.class.getResource(
+                    "/" + RendererClient.class.getName().replace('.', '/') + ".class");
+            if (resource != null && "jar".equals(resource.getProtocol())) {
+                String file = resource.getFile();
+                candidates.add(Path.of(java.net.URI.create(file.substring(0, file.indexOf('!')))).getParent());
+            } else if (resource != null) {
+                candidates.add(Path.of(resource.toURI()).getParent().getParent());
+            }
+        } catch (Exception ignored) {
+        }
+        for (Path dir : candidates) {
+            if (dir == null || !Files.isDirectory(dir)) continue;
+            try (var stream = Files.list(dir)) {
+                return stream.filter(p -> p.getFileName().toString().matches("renderer-.*-all\\.jar"))
+                        .findFirst().orElse(null);
+            } catch (IOException ignored) {
+            }
+        }
+        return null;
+    }
+
     private void startRenderer() {
         try {
-            Path jarDir = Path.of(getClass().getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
-            Path rendererJar = null;
-            try (var stream = Files.list(jarDir)) {
-                rendererJar = stream.filter(p -> p.getFileName().toString().matches("renderer-.*-all\\.jar"))
-                        .findFirst().orElse(null);
-            }
+            Path rendererJar = locateRendererJar();
             if (rendererJar == null) {
                 status.setText("Renderer: no se encuentra renderer-*-all.jar junto al plugin");
                 return;
