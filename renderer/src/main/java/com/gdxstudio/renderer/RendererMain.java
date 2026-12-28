@@ -255,6 +255,8 @@ public class RendererMain implements ApplicationListener {
             stage.setViewport(viewport);
             stage.clear();
             stage.addActor(built.root());
+            if (built.root() instanceof com.badlogic.gdx.scenes.scene2d.ui.Table)
+                ((com.badlogic.gdx.scenes.scene2d.ui.Table) built.root()).setFillParent(true);
             screen = built;
             warningBanner = null;
             applyZoom();
