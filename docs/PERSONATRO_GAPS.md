@@ -24,14 +24,14 @@ GdxStudio y qué falta si Personatro migra más pantallas.
 
 ## Huecos (por prioridad)
 
-### 1. Arrastrar y mantener pulsado (drag/hold) — medio
+### 1. Arrastrar y mantener pulsado (drag/hold) — implementado (declarativo)
 
-`DragReorder` (reordenar cartas), `HoldClock` (pulsación larga) y el
-hit-testing manual por AABB de `SellZone`/`BuyZone` no tienen
-equivalente declarativo en `.ui.json`. Propuesta mínima: una prop
-`draggable` en el nodo y el resto (zonas de drop, gesto) en código
-con `find(id)`. No hace falta un sistema de drag completo en el
-formato; la declaración basta para que el editor lo muestre.
+Prop `draggable` en el `.ui.json`: `UiLoader` adjunta `DragActor`
+(`runtime/ui/DragActor`) al actor — captura el foco, lo pone al
+frente y sigue al puntero. Las zonas de drop y la lógica de destino
+se resuelven en código con `find(id)`. Limitación documentada: no
+dentro de `Table` (el layout reposiciona). El inspector del editor
+aún no expone la prop (pendiente menor).
 
 ### 2. Etiquetas MSDF — bajo
 

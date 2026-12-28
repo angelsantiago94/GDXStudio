@@ -107,6 +107,8 @@ public final class UiLoader {
                     e.getValue().setter.accept(actor, node.props.get(e.getKey()));
             }
             if (node.props.containsKey("visible")) actor.setVisible((Boolean) node.props.get("visible"));
+            if (Boolean.TRUE.equals(node.props.get("draggable")))
+                actor.addListener(new com.gdxstudio.runtime.ui.DragActor());
             if (byId.put(node.id, actor) != null) throw new UiException("id duplicado: '" + node.id + "'");
             return actor;
         } catch (UiException e) {
