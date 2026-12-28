@@ -54,9 +54,15 @@ class StyleAndFontScaleTest {
         labelStyle.font = font;
         labelStyle.fontColor = Color.RED;
         skin.add("rojo", labelStyle);
+        Label.LabelStyle defaultLabel = new Label.LabelStyle();
+        defaultLabel.font = font;
+        skin.add("default", defaultLabel);
         TextButton.TextButtonStyle buttonStyle = new TextButton.TextButtonStyle();
         buttonStyle.font = font;
         skin.add("coral", buttonStyle);
+        TextButton.TextButtonStyle defaultButton = new TextButton.TextButtonStyle();
+        defaultButton.font = font;
+        skin.add("default", defaultButton);
 
         UiDocument doc = UiParser.parse("{ \"version\": 3, \"root\": { \"type\": \"Table\", "
                 + "\"id\": \"root\", \"rows\": [["
